@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: ad-touch-demo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
+      - key: ADMIN_PASSWORD
+        sync: false
+      # データを残したいときは Neon/Supabase の接続URLを入れ、requirements.txt の psycopg を有効にする
+      # - key: DATABASE_URL
+      #   sync: false

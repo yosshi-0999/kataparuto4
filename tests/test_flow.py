@@ -1,0 +1,39 @@
+"""ブラウザ1つで「広告Aクリック → 広告Bクリック → 購入」を通しで確認する。"""
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+def test_click_click_buy_flow():
+    with TestClient(app) as client:
+        client.post("/admin/reset")
+
+        r = client.get("/lp?utm_source=instagram&utm_campaign=c1&utm_term=s1&utm_content=ad_001")
+        assert r.status_code == 200
+        vid = client.cookies.get("vid")
+        assert vid and len(vid) == 32
+
+        client.get("/lp?utm_source=instagram&utm_content=ad_001")  # 30分以内の再訪は重複として数えない
+        client.get("/lp?utm_source=instagram&utm_content=ad_003")
+        client.get("/lp")  # 目印なしの訪問は接触ではない
+        assert client.cookies.get("vid") == vid
+
+        r = client.post("/buy", follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"].startswith("/thanks?order=")
+
+        page = client.get("/admin").text
+        assert "購入 <strong>1</strong> 件" in page
+        assert "接触 <strong>2</strong> 件" in page
+
+        csv_text = client.get("/admin/export.csv").content.decode("utf-8-sig")
+        lines = csv_text.strip().splitlines()
+        assert lines[0].startswith("購入ID,接触日時,媒体,広告ID")
+        assert [line.split(",")[3] for line in lines[1:]] == ["ad_001", "ad_003"]
+
+
+def test_api_touch_records_with_cookie():
+    with TestClient(app) as client:
+        client.post("/admin/reset")
+        r = client.post("/api/touch", json={"source": "Instagram", "ad_id": "ad_009"})
+        assert r.json() == {"recorded": True}
+        assert "ad_009" in client.get("/me").text

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}テスト用URL{% endblock %}
+{% block content %}
+<nav>
+  <ul><li><strong>テスト用URL</strong></li></ul>
+  <ul><li><a href="/admin">計測結果へ</a></li></ul>
+</nav>
+
+<p>次のURLをInstagramのストーリーズのリンクスタンプなどに貼り、スマホから順番にタップしたあと「購入する」を押すと、接触の流れが記録されます。</p>
+{% for l in links %}
+<article>
+  <strong>{{ l.label }}</strong><br>
+  <code class="url">{{ l.url }}</code>
+</article>
+{% endfor %}
+
+<h2>本物のMeta広告で使うとき</h2>
+<p>広告の「URLパラメータ」欄に次を入れると、クリック時に実際のIDが自動で入ります。</p>
+<code class="url">{{ meta_template }}</code>
+<p class="muted">飛び先URLは <code>{{ base }}/lp</code> にしてください。</p>
+{% endblock %}

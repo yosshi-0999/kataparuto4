@@ -1,0 +1,7 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+jinja2>=3.1
+sqlmodel>=0.0.22
+python-multipart>=0.0.9
+# Uncomment to use PostgreSQL (Neon/Supabase) in production
+# psycopg[binary]>=3.2

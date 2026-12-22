@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}計測結果{% endblock %}
+{% block content %}
+<nav>
+  <ul><li><strong>計測結果</strong></li></ul>
+  <ul>
+    <li><a href="/admin/links">テスト用URL</a></li>
+    <li><a href="/admin/export.csv?lookback={{ lookback }}">CSV書き出し</a></li>
+  </ul>
+</nav>
+
+<form method="get" action="/admin" class="grid">
+  <label>ルックバック期間（購入前の何日まで数えるか）
+    <input type="number" name="lookback" value="{{ lookback }}" min="1" max="365">
+  </label>
+  <div><br><button type="submit" class="secondary">再計算</button></div>
+</form>
+
+<p>購入 <strong>{{ purchase_count }}</strong> 件（うち広告経由でない購入 {{ no_touch }} 件）／ 接触 <strong>{{ touch_count }}</strong> 件</p>
+
+<h2>広告ごとの集計</h2>
+<p class="muted">最初の広告を「認知」、最後の広告を「決め手」として、1件の購入を0.5件ずつ配っています。「最後だけで数えた件数」と比べると、認知の広告が見落とされていることが分かります。</p>
+{% if results %}
+<table>
+  <thead>
+    <tr><th>媒体</th><th>広告ID</th><th class="num">認知</th><th class="num">決め手</th><th class="num">配った購入数</th><th class="num">最後だけで数えた件数</th></tr>
+  </thead>
+  <tbody>
+  {% for r in results %}
+    <tr>
+      <td>{{ r.source }}</td><td>{{ r.ad_id }}</td>
+      <td class="num">{{ r.awareness|num }}</td><td class="num">{{ r.decisive|num }}</td>
+      <td class="num"><strong>{{ r.total|num }}</strong></td><td class="num">{{ r.last_click }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>まだ広告経由の購入がありません。<a href="/admin/links">テスト用URL</a>から試してください。</p>
+{% endif %}
+
+<h2>購入ごとの接触の流れ</h2>
+<p class="muted"><span class="chip first">認知</span> <span class="chip last">決め手</span> <span class="chip">中間（0件）</span></p>
+{% for j in journeys %}
+<article>
+  <div class="muted">{{ j.purchase.at|jst }} ／ 注文ID <code>{{ j.purchase.purchase_id }}</code></div>
+  {% if j.touches %}
+  <div class="flow">
+    {% for t in j.touches %}
+      <span class="chip {% if loop.first %}first{% endif %} {% if loop.last %}last{% endif %}" title="{{ t.at|jst }}">{{ t.source }} / {{ t.ad_id }}</span>
+      {% if not loop.last %}→{% endif %}
+    {% endfor %}
+    → 🛒購入
+  </div>
+  {% else %}
+  <div>広告経由の接触なし</div>
+  {% endif %}
+</article>
+{% else %}
+<p>購入はまだありません。</p>
+{% endfor %}
+
+<form method="post" action="/admin/reset" onsubmit="return confirm('接触と購入のデータをすべて削除します。よろしいですか？')">
+  <button type="submit" class="outline contrast">デモデータをすべて削除</button>
+</form>
+{% endblock %}

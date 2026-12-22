@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}自分の記録{% endblock %}
+{% block content %}
+<h1>自分の記録</h1>
+<p class="muted">訪問者ID：<code>{{ vid }}</code>（このブラウザのCookieに保存されています）</p>
+
+<h2>接触（広告クリック）</h2>
+{% if touches %}
+<table>
+  <thead><tr><th>日時（日本時間）</th><th>媒体</th><th>広告ID</th><th>キャンペーン</th><th>広告セット</th></tr></thead>
+  <tbody>
+  {% for t in touches %}
+    <tr><td>{{ t.landed_at|jst }}</td><td>{{ t.source }}</td><td>{{ t.ad_id }}</td><td>{{ t.campaign_id or "" }}</td><td>{{ t.adset_id or "" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>まだありません。<code>?utm_source=instagram&amp;utm_content=ad_001</code> のような広告URLから来ると記録されます。</p>
+{% endif %}
+
+<h2>購入</h2>
+{% if purchases %}
+<ul>{% for p in purchases %}<li>{{ p.purchased_at|jst }} 注文ID <code>{{ p.order_id }}</code></li>{% endfor %}</ul>
+{% else %}
+<p>まだありません。</p>
+{% endif %}
+<p><a href="/lp">商品ページへ</a></p>
+{% endblock %}

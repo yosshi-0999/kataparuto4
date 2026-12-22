@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}広告クリック計測デモ{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    .muted { color: var(--pico-muted-color); font-size: .9em; }
+    .flow { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+    .chip { padding: .1rem .5rem; border-radius: 1rem; background: var(--pico-secondary-background); color: var(--pico-secondary-inverse); font-size: .85em; }
+    .chip.first { background: #2f6fde; color: #fff; }
+    .chip.last { background: #d9822b; color: #fff; }
+    .chip.first.last { background: linear-gradient(90deg, #2f6fde 50%, #d9822b 50%); }
+    td.num, th.num { text-align: right; }
+    code.url { word-break: break-all; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

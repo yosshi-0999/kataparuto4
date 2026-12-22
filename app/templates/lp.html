@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}デモ商品{% endblock %}
+{% block content %}
+<article>
+  <header><h1>デモ商品：サンプルTシャツ</h1></header>
+  <p>これは計測デモ用のダミー商品ページです。実際の購入や決済は発生しません。</p>
+  <p><strong>¥3,980</strong>（デモ）</p>
+  <form method="post" action="/buy">
+    <button type="submit">購入する（デモ）</button>
+  </form>
+  <footer class="muted">
+    このサイトは、広告の効果を測るためにCookieで閲覧の記録を取っています。
+    <a href="/me">自分の記録を見る</a>
+  </footer>
+</article>
+{% endblock %}
