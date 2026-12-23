@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>広告計測デモの仕組み</title>
-<meta name="claude:search" content="広告クリック計測デモの構成と仕組みを、開発チーム向けに説明するページ。広告を順番にクリックして購入すると、記録される接触と、認知・決め手の件数がその場で変わる。松竹梅の予算配分の提案ルールと計算例、処理の流れ、ファイル構成、データ、計算ルール、未対応の点、起動手順も載っている。アトリビューション計測の解説。">
+<meta name="claude:search" content="広告クリック計測デモの構成と仕組みを、開発チーム向けに説明するページ。広告を順番にクリックして購入すると、記録される接触と、認知・決め手の件数がその場で変わる。松竹梅の予算配分の提案ルールと計算例、適用と履歴の仕組み、処理の流れ、ファイル構成、データ、計算ルール、未対応の点、起動手順も載っている。アトリビューション計測の解説。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ecedef);--sub:light-dark(#50545b,#a6abb3);--panel:light-dark(#fff,#202226);--line:light-dark(#c6c9ce,#3b3e44);--hot:#ff4f00;--c1:#1d4ed8;--c2:#f5b400;--c3:#c2185b;--hotink:light-dark(#b83800,#ff8a52)}
@@ -58,8 +58,8 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <body>
 
 <section>
-<h1>広告の貢献を数え、予算の配分を提案するデモ</h1>
-<p><span>広告をクリックして来た人に番号を付け、その人が買ったときに「それまでにどの広告をクリックしたか」をさかのぼります。最初の広告を「認知」、最後の広告を「決め手」として、0.5件ずつ配ります。その件数と広告費から、松竹梅の3パターンで予算の配分を提案します。</span></p>
+<h1>広告の貢献を数え、予算の配分を提案して適用するデモ</h1>
+<p><span>広告をクリックして来た人に番号を付け、その人が買ったときに「それまでにどの広告をクリックしたか」をさかのぼります。最初の広告を「認知」、最後の広告を「決め手」として、0.5件ずつ配ります。その件数と広告費から、松竹梅の3パターンで予算の配分を提案し、選んだものを適用できます。</span></p>
 <div class="sim">
   <div>
     <h3>お客さんの操作</h3>
@@ -117,7 +117,18 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 </section>
 
 <section class="alt">
-<h2>FastAPIのアプリ1つに、画面・計測・提案が入っている</h2>
+<h2>人が確認してから適用し、あとで元に戻せる</h2>
+<ol>
+<li><div><h3>配分を1つ選び、変更前と変更後を確かめる</h3><p>この画面を開いただけでは、何も変わりません。確認したあとに計測結果や予算が変わっていたら、適用せずに確認からやり直します。</p></div><code>/admin/apply</code></li>
+<li><div><h3>名前を入れて「適用」を押す</h3><p>適用した額を「今の予算」として保存します。ボタンを2回押しても、適用は1回だけです。</p></div><code>app/applying.py</code></li>
+<li><div><h3>変更一覧をCSVで書き出す</h3><p>Adasi.aiとはまだつながっていないので、<b>広告の実際の予算は変わりません</b>。CSVを見ながら、媒体の管理画面で変更します。</p></div><code>app/connectors/csv_export.py</code></li>
+<li><div><h3>履歴を見て、必要なら元に戻す</h3><p>いつ、誰が、どの配分を適用したかが残ります。元に戻せるのは、まだ戻していない適用のうち最も新しいものです。</p></div><code>/admin/history</code></li>
+</ol>
+<p class="sub" style="margin-top:16px">Adasi.aiにつなぐときは、CSV版と同じ形の部品を<code>connectors/</code>に足して差し替えます。確認画面と履歴はそのまま使えます。</p>
+</section>
+
+<section>
+<h2>FastAPIのアプリ1つに、計測から適用までが入っている</h2>
 <p><span>Pythonだけで動きます。画面はJinja2でHTMLを組み立て、データはSQLiteのファイル（<code>demo.db</code>）に保存します。</span></p>
 <div class="two">
 <div>
@@ -127,6 +138,8 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <tr><td><code>tracking.py</code></td><td>Cookieの発行と接触の記録。すべてのアクセスがここを通る</td></tr>
 <tr><td><code>attribution.py</code></td><td>認知と決め手の計算。DBや画面を使わないので、単独でテストできる</td></tr>
 <tr><td><code>proposal.py</code></td><td>松竹梅の配分の計算。これも単独でテストできる</td></tr>
+<tr><td><code>applying.py</code></td><td>適用、履歴、元に戻す処理</td></tr>
+<tr><td><code>connectors/</code></td><td>予算の適用先。今はCSV版だけ</td></tr>
 <tr><td><code>sample_data.py</code></td><td>提案を試すための架空のデータ</td></tr>
 <tr><td><code>ads.py</code></td><td>見本の広告と、広告ごとの表示色</td></tr>
 <tr><td><code>models.py</code></td><td>DBに保存する項目の定義</td></tr>
@@ -142,8 +155,10 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <tr><td>Touch<br><span class="sub">接触</span></td><td>訪問者ID、媒体、キャンペーンID、広告セットID、広告ID、来たページ、日時</td></tr>
 <tr><td>Purchase<br><span class="sub">購入</span></td><td>注文ID、訪問者ID、日時</td></tr>
 <tr><td>AdBudget<br><span class="sub">広告費</span></td><td>媒体、広告ID、金額</td></tr>
+<tr><td>CurrentBudget<br><span class="sub">今の予算</span></td><td>媒体、広告ID、適用した金額</td></tr>
+<tr><td>ApplyJob、ApplyItem<br><span class="sub">適用の履歴</span></td><td>日時、適用した人、配分の名前、広告ごとの変更前と変更後、結果</td></tr>
 </table>
-<p>接触と購入を結ぶのは訪問者IDだけです。名前やメールアドレスは保存しません。</p>
+<p>接触と購入を結ぶのは訪問者IDだけです。購入した人の名前やメールアドレスは保存しません。</p>
 <h3>画面</h3>
 <table>
 <tr><td><code>/lp</code></td><td>ダミーの商品ページ</td></tr>
@@ -151,12 +166,13 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <tr><td><code>/me</code></td><td>自分の記録の確認</td></tr>
 <tr><td><code>/admin</code></td><td>計測結果。CSVでも書き出せる</td></tr>
 <tr><td><code>/admin/proposal</code></td><td>広告費の入力と、松竹梅の提案</td></tr>
+<tr><td><code>/admin/history</code></td><td>適用の履歴</td></tr>
 </table>
 </div>
 </div>
 </section>
 
-<section>
+<section class="alt">
 <h2>計算ルールには、まだ仮のものがある</h2>
 <div class="two">
 <div>
@@ -178,7 +194,7 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 </div>
 </section>
 
-<section class="alt">
+<section>
 <h2>まだできないこと</h2>
 <div class="two">
 <div>
@@ -194,8 +210,9 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <h3>まだ作っていない・試していないもの</h3>
 <ul>
 <li>広告費のCSV取り込み。今は画面から手入力</li>
-<li>選んだ配分の適用、履歴、元に戻す機能</li>
-<li>Adasi.aiとの連携</li>
+<li>Adasi.aiとの連携。広告の実際の予算はまだ変えられない</li>
+<li>予算を変えられる単位（キャンペーン・広告セット）へのまとめ直し</li>
+<li>ログインと権限。適用した人の名前は自己申告</li>
 <li>Cookieの同意バナーとプライバシーポリシー</li>
 <li>インターネットへの公開と、本物のインスタからの動作確認。確認済みなのはPC上での動作だけ</li>
 </ul>
@@ -203,7 +220,7 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 </div>
 </section>
 
-<section>
+<section class="alt">
 <h2>自分のPCで動かす</h2>
 <p><span>Python 3.13とGitが必要です。Windowsではパスが長いとライブラリの読み込みに失敗するので、<code>C:\dev</code>のような短い場所に置いてください。</span></p>
 <pre>git clone https://github.com/fca2506060002-coder/katapa_demo.git

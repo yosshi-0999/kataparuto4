@@ -4,7 +4,7 @@ from datetime import timedelta
 from sqlmodel import Session, delete, select
 
 from app.ads import SAMPLE_ADS
-from app.models import AdBudget, Purchase, Touch, utcnow
+from app.models import AdBudget, CurrentBudget, Purchase, Touch, utcnow
 
 PREFIX = "sample-"
 
@@ -44,6 +44,7 @@ def load_sample(session: Session) -> None:
     for ad_id, amount in _BUDGETS.items():
         source = ads[ad_id][0]
         session.merge(AdBudget(source=source, ad_id=ad_id, amount=amount))
+        session.exec(delete(CurrentBudget).where(CurrentBudget.source == source, CurrentBudget.ad_id == ad_id))
     session.commit()
 
 

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}適用できませんでした{% endblock %}
+{% block content %}
+<article>
+  <header><h1>適用できませんでした</h1></header>
+  <p>{{ message }}</p>
+  <p>予算は変わっていません。</p>
+  <p><a href="/admin/proposal">予算配分の提案へ</a> ／ <a href="/admin/history">適用の履歴へ</a></p>
+</article>
+{% endblock %}

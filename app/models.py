@@ -37,8 +37,44 @@ class Purchase(SQLModel, table=True):
 
 
 class AdBudget(SQLModel, table=True):
-    """広告ごとの広告費（円）。デモでは、これを「今の予算」として扱う。"""
+    """広告ごとの広告費（円）。一度も適用していない広告では、これを「今の予算」とみなす。"""
 
     source: str = Field(primary_key=True)
     ad_id: str = Field(primary_key=True)
     amount: int
+
+
+class CurrentBudget(SQLModel, table=True):
+    """適用したあとの「今の予算」（円）。計測した期間の広告費とは分けて持つ。"""
+
+    source: str = Field(primary_key=True)
+    ad_id: str = Field(primary_key=True)
+    amount: int
+
+
+class ApplyJob(SQLModel, table=True):
+    """適用（または元に戻す操作）1回分の記録。"""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    key: str = Field(index=True, unique=True)  # 二重適用を防ぐキー
+    plan_name: str
+    operator: str
+    connector: str
+    created_at: datetime = Field(default_factory=utcnow)
+    reverts_id: Optional[int] = None  # 元に戻す操作のとき、対象の適用の番号
+    reverted: bool = False
+
+
+class ApplyItem(SQLModel, table=True):
+    """適用1回の中の、広告ごとの変更と結果。"""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    job_id: int = Field(index=True, foreign_key="applyjob.id")
+    source: str
+    ad_id: str
+    campaign_id: Optional[str] = None
+    adset_id: Optional[str] = None
+    before: int
+    after: int
+    status: str
+    message: str = ""

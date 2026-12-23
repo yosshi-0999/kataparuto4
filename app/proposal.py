@@ -9,7 +9,7 @@
 仮のルール（メンターに確認するまで）
 - 配った購入数が3件未満の広告は「判定不可」とし、予算を動かさない
 - 平均CPAは、判定できた広告だけで計算する（予算を動かせる広告どうしを比べるため）
-- 「今の予算」は、入力した広告費と同じ額とみなす
+- 一度も適用していない広告の「今の予算」は、入力した広告費と同じ額とみなす
 """
 from __future__ import annotations
 
@@ -27,9 +27,15 @@ UP, DOWN, KEEP, UNKNOWN = "増やす", "削る", "変えない", "判定不可"
 class AdInput:
     source: str
     ad_id: str
-    budget: Optional[int]  # 円。未入力は None
+    spend: Optional[int]  # 計測した期間の広告費（円）。未入力は None
     purchases: float  # 配った購入数
     last_click: int = 0
+    applied_budget: Optional[int] = None  # 適用済みなら、その予算（円）
+
+    @property
+    def budget(self) -> Optional[int]:
+        """今の予算。"""
+        return self.spend if self.applied_budget is None else self.applied_budget
 
 
 @dataclass(frozen=True)
@@ -40,11 +46,11 @@ class AdJudgement:
 
     @property
     def cpa(self) -> Optional[float]:
-        return self.ad.budget / self.ad.purchases if self.ad.budget and self.ad.purchases else None
+        return self.ad.spend / self.ad.purchases if self.ad.spend and self.ad.purchases else None
 
     @property
     def last_click_cpa(self) -> Optional[float]:
-        return self.ad.budget / self.ad.last_click if self.ad.budget and self.ad.last_click else None
+        return self.ad.spend / self.ad.last_click if self.ad.spend and self.ad.last_click else None
 
 
 @dataclass(frozen=True)
@@ -52,6 +58,7 @@ class PlanRow:
     ad: AdInput
     verdict: str
     new_budget: int
+    current: float  # 今の予算での購入数
     expected: float  # 見込みの購入数（推定）
 
     @property
@@ -86,21 +93,25 @@ class Proposal:
 
     @property
     def current_purchases(self) -> float:
-        return sum(j.ad.purchases for j in self.judgements if j.ad.budget)
+        return sum(r.current for r in self.plans[0].rows) if self.plans else 0.0
+
+    @property
+    def already_applied(self) -> bool:
+        return any(j.ad.applied_budget not in (None, j.ad.spend) for j in self.judgements)
 
 
 def judge(ads: list[AdInput]) -> tuple[list[AdJudgement], Optional[float]]:
-    valid = [a for a in ads if a.budget and a.purchases >= MIN_PURCHASES]
-    average = sum(a.budget for a in valid) / sum(a.purchases for a in valid) if valid else None
+    valid = [a for a in ads if a.spend and a.budget and a.purchases >= MIN_PURCHASES]
+    average = sum(a.spend for a in valid) / sum(a.purchases for a in valid) if valid else None
 
     result = []
     for a in ads:
-        if not a.budget:
+        if not a.spend or not a.budget:
             result.append(AdJudgement(a, UNKNOWN, "広告費が未入力"))
         elif a.purchases < MIN_PURCHASES:
             result.append(AdJudgement(a, UNKNOWN, f"購入数が{MIN_PURCHASES}件未満"))
         else:
-            cpa = a.budget / a.purchases
+            cpa = a.spend / a.purchases
             result.append(AdJudgement(a, UP if cpa < average else DOWN if cpa > average else KEEP))
     return result, average
 
@@ -139,9 +150,11 @@ def _make_plan(name: str, percent: int, judgements: list[AdJudgement]) -> Plan:
         if not j.ad.budget:
             continue
         new = j.ad.budget + change.get((j.ad.source, j.ad.ad_id), 0)
-        # 判定不可の広告は予算を変えないので、見込みも今の件数のまま
-        expected = j.ad.purchases if j.verdict == UNKNOWN else new / j.cpa
-        rows.append(PlanRow(j.ad, j.verdict, new, expected))
+        # 判定不可の広告は予算を変えないので、件数も計測したまま
+        known = j.verdict != UNKNOWN
+        current = j.ad.budget / j.cpa if known else j.ad.purchases
+        expected = new / j.cpa if known else j.ad.purchases
+        rows.append(PlanRow(j.ad, j.verdict, new, current, expected))
     return Plan(name, percent, moved / up_budget * 100, moved < wanted, moved, rows)
 
 

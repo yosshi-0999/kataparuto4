@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}適用の確認{% endblock %}
+{% block content %}
+<nav>
+  <ul><li><strong>{{ heading }}</strong></li></ul>
+  <ul><li><a href="{{ back }}">やめて戻る</a></li></ul>
+</nav>
+<p>内容を確認し、名前を入れて「適用」を押してください。まだ何も変わっていません。</p>
+<div class="overflow-auto">
+<table>
+  <thead><tr><th>広告</th><th class="num">変更前</th><th class="num">変更後</th><th class="num">差</th></tr></thead>
+  <tbody>
+  {% for c in changes %}
+    <tr>
+      <td><span class="chip" style="{{ c.ad_id|ad_css }}">{{ c.ad_id }}</span><br><small>{{ c.source }}</small></td>
+      <td class="num">{{ c.before|yen }}</td>
+      <td class="num"><strong>{{ c.after|yen }}</strong></td>
+      <td class="num">{{ "＋" if c.after > c.before }}{{ (c.after - c.before)|yen }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if already_applied %}<p><mark>前に適用した配分に、さらに重ねて変更します。評価CPAは適用前の計測のままです。</mark></p>{% endif %}
+{% if not updates_platform %}
+<p>今はAdasi.aiとつながっていないため、<strong>広告の実際の予算は変わりません</strong>。適用すると、変更一覧をCSVで書き出せます。</p>
+{% else %}
+<p><strong>「適用」を押すと、広告の実際の予算が変わります。</strong></p>
+{% endif %}
+<form method="post" action="{{ action }}">
+  <input type="hidden" name="key" value="{{ key }}">
+  <input type="hidden" name="confirmed" value="{{ confirmed }}">
+  {% if plan_name %}<input type="hidden" name="plan" value="{{ plan_name }}">{% endif %}
+  <label>適用する人の名前（履歴に残ります）
+    <input type="text" id="operator" name="operator" maxlength="{{ max_operator }}" required autocomplete="name">
+  </label>
+  <button type="submit">適用</button>
+</form>
+{% endblock %}

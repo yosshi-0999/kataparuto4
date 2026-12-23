@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}適用の履歴{% endblock %}
+{% block content %}
+<nav>
+  <ul><li><strong>適用の履歴</strong></li></ul>
+  <ul><li><a href="/admin/proposal">予算配分の提案へ</a></li></ul>
+</nav>
+{% for h in history %}
+<article>
+  <header>
+    <strong>{{ h.job.plan_name }}{% if h.job.reverts_id %}の適用を元に戻した{% else %}を適用{% endif %}</strong>{% if h.job.reverted %}（元に戻し済み）{% endif %}<br>
+    <small>{{ h.job.created_at|jst }} ／ {{ h.job.operator }} ／ 番号 {{ h.job.id }}{% if h.job.reverts_id %}（番号 {{ h.job.reverts_id }} の取り消し）{% endif %}</small>
+  </header>
+  <div class="overflow-auto">
+  <table>
+    <thead><tr><th>広告</th><th class="num">変更前</th><th class="num">変更後</th><th>結果</th></tr></thead>
+    <tbody>
+    {% for i in h.changes %}
+      <tr>
+        <td><span class="chip" style="{{ i.ad_id|ad_css }}">{{ i.ad_id }}</span></td>
+        <td class="num">{{ i.before|yen }}</td>
+        <td class="num"><strong>{{ i.after|yen }}</strong></td>
+        <td>{{ i.status }}{% if i.message %}<br><small>{{ i.message }}</small>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if h.job.connector == "csv" %}<p class="muted">CSVを書き出しただけでは、広告の実際の予算は変わりません。CSVを見ながら媒体の管理画面で変更してください。</p>{% endif %}
+  <a role="button" href="/admin/history/{{ h.job.id }}.csv">変更一覧をCSVで書き出す</a>
+  {% if h.job.id == revertable_id %}<a role="button" class="secondary" href="/admin/history/{{ h.job.id }}/revert">元に戻す</a>{% endif %}
+</article>
+{% else %}
+<p>まだ適用していません。</p>
+{% endfor %}
+{% endblock %}

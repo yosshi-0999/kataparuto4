@@ -6,7 +6,10 @@
 {% block content %}
 <nav>
   <ul><li><strong>予算配分の提案（松竹梅）</strong></li></ul>
-  <ul><li><a href="/admin?lookback={{ lookback }}">計測結果へ</a></li></ul>
+  <ul>
+    <li><a href="/admin?lookback={{ lookback }}">計測結果へ</a></li>
+    <li><a href="/admin/history">適用の履歴</a></li>
+  </ul>
 </nav>
 
 {% if sample_count %}
@@ -14,12 +17,13 @@
 {% endif %}
 
 <h2>広告費と評価CPA</h2>
-<p class="muted">評価CPAは「広告費 ÷ 配った購入数」です。計測した購入と同じ期間の広告費を入れてください。この額を「今の予算」として扱います（仮）。</p>
+<p class="muted">評価CPAは「広告費 ÷ 配った購入数」です。計測した購入と同じ期間の広告費を入れてください。まだ適用していない広告では、この額を「今の予算」として扱います（仮）。</p>
+{% if proposal.already_applied %}<p><mark>前に適用した配分が「今の予算」になっています。評価CPAは適用前の計測のままなので、新しい計測結果が出るまでは、重ねて適用しないことをおすすめします。</mark></p>{% endif %}
 {% if proposal.judgements %}
 <form method="post" action="/admin/budgets?lookback={{ lookback }}">
 <div class="overflow-auto">
 <table>
-  <thead><tr><th>広告</th><th>広告費（円）</th><th class="num">配った購入数</th><th class="num">評価CPA</th><th class="num">最後だけで数えたCPA</th><th>判定</th></tr></thead>
+  <thead><tr><th>広告</th><th>広告費（円）</th><th class="num">今の予算</th><th class="num">配った購入数</th><th class="num">評価CPA</th><th class="num">最後だけで数えたCPA</th><th>判定</th></tr></thead>
   <tbody>
   {% for j in proposal.judgements %}
     <tr>
@@ -27,8 +31,9 @@
       <td>
         <input type="hidden" name="source" value="{{ j.ad.source }}">
         <input type="hidden" name="ad_id" value="{{ j.ad.ad_id }}">
-        <input class="yen" type="number" name="amount" min="0" max="{{ max_budget }}" step="1" value="{{ j.ad.budget if j.ad.budget is not none else '' }}" aria-label="{{ j.ad.ad_id }} の広告費">
+        <input class="yen" type="number" name="amount" min="0" max="{{ max_budget }}" step="1" value="{{ j.ad.spend if j.ad.spend is not none else '' }}" aria-label="{{ j.ad.ad_id }} の広告費">
       </td>
+      <td class="num">{{ j.ad.budget|yen }}</td>
       <td class="num">{{ j.ad.purchases|num }}</td>
       <td class="num">{{ j.cpa|yen }}</td>
       <td class="num">{{ j.last_click_cpa|yen }}</td>
@@ -47,7 +52,7 @@
 
 <h2>3つの配分案</h2>
 {% if proposal.plans %}
-<p>総予算 <strong>{{ proposal.total_budget|yen }}</strong> は変えません。今の購入数は {{ proposal.current_purchases|num }} 件です。</p>
+<p>総予算 <strong>{{ proposal.total_budget|yen }}</strong> は変えません。今の予算での購入数は {{ proposal.current_purchases|num }} 件です。</p>
 <div class="muted">今の配分</div>
 {{ stack(current_rows, proposal.total_budget) }}
 
@@ -70,21 +75,22 @@
         <td class="num">{{ r.ad.budget|yen }}</td>
         <td class="num"><strong>{{ r.new_budget|yen }}</strong></td>
         <td class="num">{{ "＋" if r.diff > 0 }}{{ r.diff|yen }}</td>
-        <td class="num">{{ r.ad.purchases|num }} → {{ "%.1f"|format(r.expected) }}</td>
+        <td class="num">{{ r.current|num }} → {{ "%.1f"|format(r.expected) }}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
+  {% if p.moved %}<a role="button" href="/admin/apply?plan={{ p.name|urlencode }}&amp;lookback={{ lookback }}">{{ p.name }}の配分を確認して適用へ</a>{% endif %}
 </article>
 {% endfor %}
-<p class="muted">見込みは「新しい予算 ÷ 評価CPA」の単純計算です。予算を増やすと効率が落ちることや、変更直後に媒体の学習がやり直しになることは含みません。この画面は提案だけで、実際の広告の予算は変わりません。</p>
+<p class="muted">見込みは「新しい予算 ÷ 評価CPA」の単純計算です。予算を増やすと効率が落ちることや、変更直後に媒体の学習がやり直しになることは含みません。予算は、次の確認画面で「適用」を押すまで変わりません。</p>
 {% else %}
 <p>まだ提案を出せません。広告費を入力し、配った購入数が{{ min_purchases }}件以上で、評価CPAに差がある広告が2つ以上必要です。</p>
 {% endif %}
 
 <form method="post" action="/admin/sample">
   <button type="submit" class="secondary">見本データを入れる</button>
-  <small>架空の購入43件を追加し、ad_001〜ad_003の広告費を見本の金額に置き換えます。自分でクリックした記録は残ります。</small>
+  <small>架空の購入43件を追加し、ad_001〜ad_003の広告費と今の予算を見本の金額に戻します。自分でクリックした記録は残ります。</small>
 </form>
 {% endblock %}

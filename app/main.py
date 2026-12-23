@@ -6,6 +6,8 @@
 - /me        自分の訪問者IDと接触履歴（デモ中の確認用）
 - /admin     広告ごとの認知・決め手の集計と、購入ごとの接触の流れ
 - /admin/proposal  松竹梅の予算配分の提案
+- /admin/apply     選んだ配分の確認と適用
+- /admin/history   適用の履歴、CSV書き出し、元に戻す
 - /admin/links  テスト用の広告URLを作る
 """
 import csv
@@ -27,6 +29,17 @@ from pydantic import BaseModel
 from sqlmodel import Session, delete, select
 
 from app.ads import AD_LABELS, SAMPLE_ADS, ad_css
+from app.applying import (
+    MAX_OPERATOR_LEN,
+    ApplyError,
+    current_budgets,
+    digest,
+    items_of,
+    plan_changes,
+    revert_changes,
+    revertable_job,
+    run_job,
+)
 from app.attribution import (
     DEFAULT_LOOKBACK_DAYS,
     PurchaseEvent,
@@ -34,9 +47,10 @@ from app.attribution import (
     attribute,
     build_journeys,
 )
+from app.connectors import get_applier
 from app.db import get_session, init_db
-from app.models import AdBudget, Purchase, Touch, as_utc
-from app.proposal import FLOOR_PERCENT, MIN_PURCHASES, AdInput, propose
+from app.models import AdBudget, ApplyItem, ApplyJob, CurrentBudget, Purchase, Touch, as_utc
+from app.proposal import FLOOR_PERCENT, MIN_PURCHASES, AdInput, Proposal, propose
 from app.sample_data import count_sample, load_sample
 from app.tracking import MAX_PARAM_LEN, TrackingMiddleware, record_touch
 
@@ -180,29 +194,36 @@ def admin(request: Request, lookback: int = DEFAULT_LOOKBACK_DAYS, session: Sess
 
 
 # ---- 松竹梅の提案 ----
+def load_proposal(session: Session, lookback: int) -> Proposal:
+    results, _ = attribute(load_journeys(session, lookback))
+    measured = {(r.source, r.ad_id): r for r in results}
+    spends = {(b.source, b.ad_id): b.amount for b in session.exec(select(AdBudget))}
+    applied = current_budgets(session)
+    # 購入につながっていない広告も、広告費を入力できるように並べる
+    touched = {tuple(k) for k in session.exec(select(Touch.source, Touch.ad_id).distinct())}
+    ads = []
+    for key in sorted(touched | set(spends) | set(applied)):
+        r = measured.get(key)
+        ads.append(
+            AdInput(
+                key[0], key[1], spends.get(key), r.total if r else 0.0, r.last_click if r else 0, applied.get(key)
+            )
+        )
+    return propose(ads)
+
+
 @app.get("/admin/proposal", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
 def admin_proposal(
     request: Request, lookback: int = DEFAULT_LOOKBACK_DAYS, session: Session = Depends(get_session)
 ):
     lookback = max(1, min(lookback, 365))
-    results, _ = attribute(load_journeys(session, lookback))
-    measured = {(r.source, r.ad_id): r for r in results}
-    budgets = {(b.source, b.ad_id): b.amount for b in session.exec(select(AdBudget))}
-    # 購入につながっていない広告も、広告費を入力できるように並べる
-    touched = set(session.exec(select(Touch.source, Touch.ad_id).distinct()).all())
-    ads = []
-    for key in sorted({tuple(k) for k in touched} | set(budgets)):
-        r = measured.get(key)
-        ads.append(
-            AdInput(key[0], key[1], budgets.get(key), r.total if r else 0.0, r.last_click if r else 0)
-        )
-    proposal = propose(ads)
+    proposal = load_proposal(session, lookback)
     return templates.TemplateResponse(
         request,
         "proposal.html",
         {
             "proposal": proposal,
-            "current_rows": [(a.ad_id, a.budget or 0) for a in ads],
+            "current_rows": [(j.ad.ad_id, j.ad.budget or 0) for j in proposal.judgements],
             "plan_rows": {p.name: [(r.ad.ad_id, r.new_budget) for r in p.rows] for p in proposal.plans},
             "sample_count": count_sample(session),
             "lookback": lookback,
@@ -242,6 +263,133 @@ def admin_sample(session: Session = Depends(get_session)):
     return RedirectResponse("/admin/proposal", status_code=303)
 
 
+# ---- 適用と履歴 ----
+@app.exception_handler(ApplyError)
+def apply_error(request: Request, exc: ApplyError):
+    return templates.TemplateResponse(request, "message.html", {"message": str(exc)}, status_code=409)
+
+
+def find_changes(session: Session, plan_name: str, lookback: int):
+    proposal = load_proposal(session, max(1, min(lookback, 365)))
+    plan = next((p for p in proposal.plans if p.name == plan_name), None)
+    if plan is None:
+        raise ApplyError("選んだ配分案が見つかりません。計測結果が変わった可能性があります。")
+    return proposal, plan_changes(session, plan)
+
+
+def find_job(session: Session, job_id: int) -> ApplyJob:
+    job = session.get(ApplyJob, job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="その番号の適用はありません")
+    return job
+
+
+def confirm_page(request: Request, changes, **context):
+    return templates.TemplateResponse(
+        request,
+        "confirm.html",
+        {
+            "changes": changes,
+            "confirmed": digest(changes),
+            "key": uuid.uuid4().hex,
+            "updates_platform": get_applier().updates_platform,
+            "max_operator": MAX_OPERATOR_LEN,
+            **context,
+        },
+    )
+
+
+def already_run(session: Session, key: str) -> bool:
+    """同じ確認画面からの2回目の送信（ボタンの連打や再読み込み）か。"""
+    return session.exec(select(ApplyJob.id).where(ApplyJob.key == key)).first() is not None
+
+
+@app.get("/admin/apply", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+def admin_apply_confirm(
+    request: Request, plan: str, lookback: int = DEFAULT_LOOKBACK_DAYS, session: Session = Depends(get_session)
+):
+    proposal, changes = find_changes(session, plan, lookback)
+    return confirm_page(
+        request,
+        changes,
+        heading=f"「{plan}」を適用しますか",
+        action=f"/admin/apply?lookback={lookback}",
+        back=f"/admin/proposal?lookback={lookback}",
+        plan_name=plan,
+        already_applied=proposal.already_applied,
+    )
+
+
+@app.post("/admin/apply", dependencies=[Depends(require_admin)])
+def admin_apply(
+    plan: str = Form(),
+    key: str = Form(max_length=64),
+    confirmed: str = Form(),
+    operator: str = Form(""),
+    lookback: int = DEFAULT_LOOKBACK_DAYS,
+    session: Session = Depends(get_session),
+):
+    if not already_run(session, key):
+        _, changes = find_changes(session, plan, lookback)
+        run_job(session, get_applier(), key, operator, plan, changes, confirmed)
+    return RedirectResponse("/admin/history", status_code=303)
+
+
+@app.get("/admin/history", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+def admin_history(request: Request, session: Session = Depends(get_session)):
+    jobs = session.exec(select(ApplyJob).order_by(ApplyJob.id.desc())).all()
+    latest = revertable_job(session)
+    return templates.TemplateResponse(
+        request,
+        "history.html",
+        {
+            "history": [{"job": j, "changes": items_of(session, j)} for j in jobs],
+            "revertable_id": latest.id if latest else None,
+        },
+    )
+
+
+@app.get("/admin/history/{job_id}.csv", dependencies=[Depends(require_admin)])
+def admin_history_csv(job_id: int, session: Session = Depends(get_session)):
+    job = find_job(session, job_id)
+    return csv_response(
+        f"budget_changes_{job.id}.csv",
+        ["媒体", "キャンペーンID", "広告セットID", "広告ID", "変更前の予算", "変更後の予算", "差", "結果", "補足"],
+        [
+            [i.source, i.campaign_id or "", i.adset_id or "", i.ad_id, i.before, i.after, i.after - i.before, i.status, i.message]
+            for i in items_of(session, job)
+        ],
+    )
+
+
+@app.get("/admin/history/{job_id}/revert", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+def admin_revert_confirm(request: Request, job_id: int, session: Session = Depends(get_session)):
+    job = find_job(session, job_id)
+    return confirm_page(
+        request,
+        revert_changes(session, job),
+        heading=f"「{job.plan_name}」を適用する前の予算に戻しますか",
+        action=f"/admin/history/{job.id}/revert",
+        back="/admin/history",
+    )
+
+
+@app.post("/admin/history/{job_id}/revert", dependencies=[Depends(require_admin)])
+def admin_revert(
+    job_id: int,
+    key: str = Form(max_length=64),
+    confirmed: str = Form(),
+    operator: str = Form(""),
+    session: Session = Depends(get_session),
+):
+    if not already_run(session, key):
+        job = find_job(session, job_id)
+        run_job(
+            session, get_applier(), key, operator, job.plan_name, revert_changes(session, job), confirmed, reverts=job
+        )
+    return RedirectResponse("/admin/history", status_code=303)
+
+
 @app.get("/admin/links", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
 def admin_links(request: Request):
     base = str(request.base_url).rstrip("/")
@@ -263,30 +411,44 @@ def admin_links(request: Request):
     )
 
 
-@app.get("/admin/export.csv", dependencies=[Depends(require_admin)])
-def admin_export(lookback: int = DEFAULT_LOOKBACK_DAYS, session: Session = Depends(get_session)):
-    """要件の取り込み形式（購入ID、接触日時、媒体、広告ID）で書き出す。"""
+def csv_safe(value):
+    """広告IDなどはURLから入る値なので、Excelで数式として動かないようにする。"""
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
+
+
+def csv_response(filename: str, header: list[str], rows: list[list]) -> StreamingResponse:
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["購入ID", "接触日時", "媒体", "広告ID", "キャンペーンID", "広告セットID"])
-    for j in load_journeys(session, lookback):
-        for t in j.touches:
-            writer.writerow(
-                [j.purchase.purchase_id, to_jst(t.at).isoformat(timespec="seconds"),
-                 t.source, t.ad_id, t.campaign_id or "", t.adset_id or ""]
-            )
+    writer.writerow(header)
+    writer.writerows([csv_safe(v) for v in row] for row in rows)
     data = "\ufeff" + buf.getvalue()  # Excelで文字化けしないようBOMを付ける
     return StreamingResponse(
         iter([data]),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="touch_history.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/admin/export.csv", dependencies=[Depends(require_admin)])
+def admin_export(lookback: int = DEFAULT_LOOKBACK_DAYS, session: Session = Depends(get_session)):
+    """要件の取り込み形式（購入ID、接触日時、媒体、広告ID）で書き出す。"""
+    return csv_response(
+        "touch_history.csv",
+        ["購入ID", "接触日時", "媒体", "広告ID", "キャンペーンID", "広告セットID"],
+        [
+            [j.purchase.purchase_id, to_jst(t.at).isoformat(timespec="seconds"),
+             t.source, t.ad_id, t.campaign_id or "", t.adset_id or ""]
+            for j in load_journeys(session, lookback)
+            for t in j.touches
+        ],
     )
 
 
 @app.post("/admin/reset", dependencies=[Depends(require_admin)])
 def admin_reset(session: Session = Depends(get_session)):
-    session.exec(delete(Touch))
-    session.exec(delete(Purchase))
-    session.exec(delete(AdBudget))
+    for table in (Touch, Purchase, AdBudget, CurrentBudget, ApplyItem, ApplyJob):
+        session.exec(delete(table))
     session.commit()
     return RedirectResponse("/admin", status_code=303)

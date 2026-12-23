@@ -5,6 +5,7 @@
   <ul><li><strong>計測結果</strong></li></ul>
   <ul>
     <li><a href="/admin/proposal?lookback={{ lookback }}">予算配分の提案</a></li>
+    <li><a href="/admin/history">適用の履歴</a></li>
     <li><a href="/admin/links">テスト用URL</a></li>
     <li><a href="/admin/export.csv?lookback={{ lookback }}">CSV書き出し</a></li>
   </ul>
@@ -63,7 +64,7 @@
 <p>購入はまだありません。</p>
 {% endfor %}
 
-<form method="post" action="/admin/reset" onsubmit="return confirm('接触・購入・広告費のデータをすべて削除します。よろしいですか？')">
+<form method="post" action="/admin/reset" onsubmit="return confirm('接触・購入・広告費・適用の履歴をすべて削除します。よろしいですか？')">
   <button type="submit" class="outline contrast">デモデータをすべて削除</button>
 </form>
 {% endblock %}
