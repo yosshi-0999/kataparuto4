@@ -1,6 +1,7 @@
 """ブラウザ1つで「広告Aクリック → 広告Bクリック → 購入」を通しで確認する。"""
 from fastapi.testclient import TestClient
 
+from app.ads import SAMPLE_ADS, ad_css
 from app.main import app
 
 
@@ -29,6 +30,15 @@ def test_click_click_buy_flow():
         lines = csv_text.strip().splitlines()
         assert lines[0].startswith("購入ID,接触日時,媒体,広告ID")
         assert [line.split(",")[3] for line in lines[1:]] == ["ad_001", "ad_003"]
+
+
+def test_each_sample_ad_has_its_own_color_on_lp():
+    colors = {ad_css(ad[3]) for ad in SAMPLE_ADS}
+    assert len(colors) == len(SAMPLE_ADS)
+    with TestClient(app) as client:
+        assert ad_css("ad_002") in client.get("/lp?utm_source=instagram&utm_content=ad_002").text
+        assert "の広告から来ました" not in client.get("/lp").text
+        assert "<script>" not in client.get("/lp?utm_content=<script>").text
 
 
 def test_api_touch_records_with_cookie():

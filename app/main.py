@@ -25,6 +25,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from sqlmodel import Session, delete, select
 
+from app.ads import AD_LABELS, SAMPLE_ADS, ad_css
 from app.attribution import (
     DEFAULT_LOOKBACK_DAYS,
     PurchaseEvent,
@@ -34,7 +35,7 @@ from app.attribution import (
 )
 from app.db import get_session, init_db
 from app.models import Purchase, Touch, as_utc
-from app.tracking import TrackingMiddleware, record_touch
+from app.tracking import MAX_PARAM_LEN, TrackingMiddleware, record_touch
 
 JST = timezone(timedelta(hours=9))
 
@@ -54,6 +55,7 @@ app.add_middleware(TrackingMiddleware)
 
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters["jst"] = lambda dt: to_jst(dt).strftime("%m/%d %H:%M:%S") if dt else ""
+templates.env.filters["ad_css"] = ad_css
 templates.env.filters["num"] = lambda v: f"{v:g}"
 
 
@@ -94,8 +96,11 @@ def root():
 
 
 @app.get("/lp", response_class=HTMLResponse)
-def lp(request: Request):
-    return templates.TemplateResponse(request, "lp.html", {})
+def lp(request: Request, utm_content: str = ""):
+    ad_id = utm_content.strip()[:MAX_PARAM_LEN]
+    return templates.TemplateResponse(
+        request, "lp.html", {"ad_id": ad_id, "ad_label": AD_LABELS.get(ad_id, "")}
+    )
 
 
 @app.post("/buy")
@@ -172,17 +177,13 @@ def admin_links(request: Request):
     base = str(request.base_url).rstrip("/")
     if request.headers.get("x-forwarded-proto") == "https":
         base = base.replace("http://", "https://", 1)
-    samples = [
-        ("instagram", "camp_001", "adset_001", "ad_001", "認知用（ブランド動画）"),
-        ("instagram", "camp_001", "adset_002", "ad_002", "比較検討用（商品紹介）"),
-        ("instagram", "camp_002", "adset_003", "ad_003", "決め手用（期間限定セール）"),
-    ]
     links = [
         {
+            "ad_id": ad,
             "label": label,
             "url": f"{base}/lp?utm_source={src}&utm_campaign={camp}&utm_term={adset}&utm_content={ad}",
         }
-        for src, camp, adset, ad, label in samples
+        for src, camp, adset, ad, label in SAMPLE_ADS
     ]
     meta_template = (
         "utm_source=instagram&utm_campaign={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}"

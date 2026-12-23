@@ -10,7 +10,7 @@
   <thead><tr><th>日時（日本時間）</th><th>媒体</th><th>広告ID</th><th>キャンペーン</th><th>広告セット</th></tr></thead>
   <tbody>
   {% for t in touches %}
-    <tr><td>{{ t.landed_at|jst }}</td><td>{{ t.source }}</td><td>{{ t.ad_id }}</td><td>{{ t.campaign_id or "" }}</td><td>{{ t.adset_id or "" }}</td></tr>
+    <tr><td>{{ t.landed_at|jst }}</td><td>{{ t.source }}</td><td><span class="chip" style="{{ t.ad_id|ad_css }}">{{ t.ad_id }}</span></td><td>{{ t.campaign_id or "" }}</td><td>{{ t.adset_id or "" }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

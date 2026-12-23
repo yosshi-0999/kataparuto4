@@ -62,6 +62,7 @@ uvicorn app.main:app --reload
 app/
 ├ main.py         ルーティングと画面
 ├ tracking.py     訪問者IDのCookie発行と、接触の記録（middleware）
+├ ads.py          見本の広告と、広告ごとの表示色
 ├ attribution.py  認知・決め手の計算（DBに依存しない純粋な関数）
 ├ models.py       Touch（接触）と Purchase（購入）のテーブル
 ├ db.py           DB接続（DATABASE_URL で切り替え）

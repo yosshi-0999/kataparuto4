@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block title %}デモ商品{% endblock %}
 {% block content %}
+{% if ad_id %}
+<div class="ad-banner" style="{{ ad_id|ad_css }}">{{ ad_id }} の広告から来ました{% if ad_label %}<br><small>{{ ad_label }}</small>{% endif %}</div>
+{% endif %}
 <article>
   <header><h1>デモ商品：サンプルTシャツ</h1></header>
   <p>これは計測デモ用のダミー商品ページです。実際の購入や決済は発生しません。</p>

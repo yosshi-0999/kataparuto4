@@ -7,7 +7,7 @@
 <meta name="claude:search" content="広告クリック計測デモの構成と仕組みを、開発チーム向けに説明するページ。広告を順番にクリックして購入すると、記録される接触と、認知・決め手の件数がその場で変わる。処理の流れ、ファイル構成、データ、計算ルール、未対応の点、起動手順も載っている。アトリビューション計測の解説。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ecedef);--sub:light-dark(#50545b,#a6abb3);--panel:light-dark(#fff,#202226);--line:light-dark(#c6c9ce,#3b3e44);--hot:#ff4f00;--hotink:light-dark(#b83800,#ff8a52)}
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ecedef);--sub:light-dark(#50545b,#a6abb3);--panel:light-dark(#fff,#202226);--line:light-dark(#c6c9ce,#3b3e44);--hot:#ff4f00;--c1:#1d4ed8;--c2:#f5b400;--c3:#c2185b;--hotink:light-dark(#b83800,#ff8a52)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Geist,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
@@ -30,14 +30,13 @@ pre{background:#111214;color:#f1f1f1;padding:16px;overflow-x:auto;margin-block:8
 button{display:block;width:100%;min-height:48px;margin-top:10px;padding:8px 14px;font:500 16px/1.4 inherit;font-family:inherit;text-align:start;border:1px solid #5b5f67;background:#25272b;color:#fff;cursor:pointer}
 button:hover{border-color:#fff}
 button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-#buy{background:var(--hot);border-color:var(--hot);color:#111;font-weight:600}
+[data-ad]{border-color:transparent}.ad_001{background:var(--c1);color:#fff}.ad_002{background:var(--c2);color:#111}.ad_003{background:var(--c3);color:#fff}
+#buy{background:#fff;border-color:#fff;color:#111;font-weight:600}
 #reset{background:none}
 .path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:36px;margin-bottom:18px}
-.path b{border:1px solid var(--ink);padding:2px 10px;font-weight:500}
-.path .on{background:var(--hot);border-color:var(--hot);color:#111}
-.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 7em;gap:10px;align-items:center;margin-block:8px}
+.path b{padding:3px 10px;font-weight:500}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 9.5em;gap:10px;align-items:center;margin-block:8px}
 .bar i{display:flex;height:22px;background:var(--bg)}
-.bar i u{background:var(--ink)}.bar i u+u{background:var(--hot)}
 .bar span:last-child{text-align:end;font-size:14px}
 ol{list-style:none;padding:0;margin-block:0;counter-reset:s}
 ol li{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,15em);gap:4px 16px;padding-block:16px;border-top:1px solid var(--line);counter-increment:s}
@@ -61,9 +60,9 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
   <div>
     <h3>お客さんの操作</h3>
     <p class="sub">押すと、右の記録が変わります。</p>
-    <button id="a1" data-ad="ad_001">ad_001 ブランド動画をクリック</button>
-    <button id="a2" data-ad="ad_002">ad_002 商品紹介をクリック</button>
-    <button id="a3" data-ad="ad_003">ad_003 期間限定セールをクリック</button>
+    <button id="a1" class="ad_001" data-ad="ad_001">ad_001 ブランド動画をクリック</button>
+    <button id="a2" class="ad_002" data-ad="ad_002">ad_002 商品紹介をクリック</button>
+    <button id="a3" class="ad_003" data-ad="ad_003">ad_003 期間限定セールをクリック</button>
     <button id="buy">購入する</button>
     <button id="reset">最初からやり直す</button>
   </div>
@@ -72,7 +71,7 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
     <p class="sub" id="msg"></p>
     <div class="path" id="path"></div>
     <h3>広告ごとの件数</h3>
-    <p class="sub">黒（ダークモードでは白）が認知、オレンジが決め手</p>
+    <p class="sub">色は広告ごとに決まっています。</p>
     <div id="bars"></div>
     <p class="sub" id="sum"></p>
   </div>
@@ -101,6 +100,7 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <tr><td><code>main.py</code></td><td>URLごとの処理と画面の表示</td></tr>
 <tr><td><code>tracking.py</code></td><td>Cookieの発行と接触の記録。すべてのアクセスがここを通る</td></tr>
 <tr><td><code>attribution.py</code></td><td>認知と決め手の計算。DBや画面を使わないので、単独でテストできる</td></tr>
+<tr><td><code>ads.py</code></td><td>見本の広告と、広告ごとの表示色</td></tr>
 <tr><td><code>models.py</code></td><td>DBに保存する項目の定義</td></tr>
 <tr><td><code>db.py</code></td><td>DBへの接続</td></tr>
 <tr><td><code>templates/</code></td><td>画面のHTML</td></tr>
@@ -195,9 +195,9 @@ let seen, bought;
 const draw=()=>{
   const p=bought||cur;
   $('msg').textContent=msg;
-  $('path').innerHTML=p.length?p.map((a,i)=>`<b class="${bought&&i===p.length-1?'on':''}">${a}${bought?(p.length===1?'：認知と決め手':i===0?'：認知':i===p.length-1?'：決め手':'：0件'):''}</b>`).join('→')+(bought?'→ 購入':''):'<span class="sub">接触の記録なし</span>';
+  $('path').innerHTML=p.length?p.map((a,i)=>`<b class="${a}">${a}${bought?(p.length===1?'：認知と決め手':i===0?'：認知':i===p.length-1?'：決め手':'：0件'):''}</b>`).join('→')+(bought?'→ 購入':''):'<span class="sub">接触の記録なし</span>';
   const r=credit(), max=Math.max(1,...ads.map(a=>r[a][0]+r[a][1]));
-  $('bars').innerHTML=ads.map(a=>`<div class="bar"><span>${a}</span><i><u style="width:${r[a][0]/max*100}%"></u><u style="width:${r[a][1]/max*100}%"></u></i><span>${r[a][0]+r[a][1]}件</span></div>`).join('');
+  $('bars').innerHTML=ads.map(a=>`<div class="bar"><span>${a}</span><i><u class="${a}" style="width:${(r[a][0]+r[a][1])/max*100}%"></u></i><span>認知${r[a][0]}＋決め手${r[a][1]}</span></div>`).join('');
   $('sum').textContent=`購入${done.length+none}件（広告経由でない購入${none}件）。最後の広告だけで数えると、`+ads.map(a=>`${a}は${r[a][2]}件`).join('、')+'。';
 };
 const click=a=>{bought=null;

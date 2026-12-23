@@ -9,8 +9,8 @@
 <p>次のURLをInstagramのストーリーズのリンクスタンプなどに貼り、スマホから順番にタップしたあと「購入する」を押すと、接触の流れが記録されます。</p>
 {% for l in links %}
 <article>
-  <strong>{{ l.label }}</strong><br>
-  <code class="url">{{ l.url }}</code>
+  <span class="chip" style="{{ l.ad_id|ad_css }}">{{ l.ad_id }}</span> <strong>{{ l.label }}</strong><br>
+  <a href="{{ l.url }}"><code class="url">{{ l.url }}</code></a>
 </article>
 {% endfor %}
 
