@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>広告計測デモの仕組み</title>
-<meta name="claude:search" content="広告クリック計測デモの構成と仕組みを、開発チーム向けに説明するページ。広告を順番にクリックして購入すると、記録される接触と、認知・決め手の件数がその場で変わる。処理の流れ、ファイル構成、データ、計算ルール、未対応の点、起動手順も載っている。アトリビューション計測の解説。">
+<meta name="claude:search" content="広告クリック計測デモの構成と仕組みを、開発チーム向けに説明するページ。広告を順番にクリックして購入すると、記録される接触と、認知・決め手の件数がその場で変わる。松竹梅の予算配分の提案ルールと計算例、処理の流れ、ファイル構成、データ、計算ルール、未対応の点、起動手順も載っている。アトリビューション計測の解説。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ecedef);--sub:light-dark(#50545b,#a6abb3);--panel:light-dark(#fff,#202226);--line:light-dark(#c6c9ce,#3b3e44);--hot:#ff4f00;--c1:#1d4ed8;--c2:#f5b400;--c3:#c2185b;--hotink:light-dark(#b83800,#ff8a52)}
@@ -49,13 +49,17 @@ td,th{text-align:start;vertical-align:top;padding:10px 12px 10px 0;border-top:1p
 th{font-weight:500;color:var(--sub);font-size:14px}
 ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{margin-top:0}
 @media(max-width:700px){.sim,.two{grid-template-columns:minmax(0,1fr)}ol li{grid-template-columns:1.8em minmax(0,1fr)}ol li>code{grid-column:2}}
+.plan{display:grid;grid-template-columns:8.5em minmax(0,1fr) 9em;gap:4px 14px;align-items:center;margin-block:10px}
+.plan div{display:flex;height:40px}.plan div span{padding:8px 6px;font-size:14px;line-height:24px;white-space:nowrap;overflow:hidden}
+.plan>span:last-child{text-align:end}
+@media(max-width:700px){.plan{grid-template-columns:minmax(0,1fr) auto}.plan div{grid-column:1/-1;grid-row:2}}
 </style>
 </head>
 <body>
 
 <section>
-<h1>広告のクリックをCookieでつなぎ、購入への貢献を数えるデモ</h1>
-<p><span>広告をクリックして来た人に番号を付け、その人が買ったときに「それまでにどの広告をクリックしたか」をさかのぼります。最初の広告を「認知」、最後の広告を「決め手」として、0.5件ずつ配ります。</span></p>
+<h1>広告の貢献を数え、予算の配分を提案するデモ</h1>
+<p><span>広告をクリックして来た人に番号を付け、その人が買ったときに「それまでにどの広告をクリックしたか」をさかのぼります。最初の広告を「認知」、最後の広告を「決め手」として、0.5件ずつ配ります。その件数と広告費から、松竹梅の3パターンで予算の配分を提案します。</span></p>
 <div class="sim">
   <div>
     <h3>お客さんの操作</h3>
@@ -91,7 +95,29 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 </section>
 
 <section>
-<h2>FastAPIのアプリ1つに、画面・計測・集計が入っている</h2>
+<h2>成績の良い広告に予算を寄せる、3つの案を出す</h2>
+<p><span>広告費を配った購入数で割った「評価CPA」を広告ごとに出し、平均より安い広告を増やします。増やす分は、評価CPAが高い広告から順に削ります。総予算は変えません。</span></p>
+<h3>見本データでの計算例（架空の数字、総予算100万円）</h3>
+<div id="plans"></div>
+<p class="sub">見込みの購入数は「新しい予算 ÷ 評価CPA」の単純計算による推定です。</p>
+<div class="two">
+<div>
+<h3>最後の広告だけで数えると、逆の判断になる</h3>
+<p>見本では、ad_001は購入直前にほとんどクリックされず、最後だけで数えたCPAは15万円で最も悪く見えます。認知の分も数えると約1万7,600円で、最も良い広告になります。</p>
+</div>
+<div>
+<h3>動かしすぎを防ぐ決まり</h3>
+<ul>
+<li>どの広告も、今の予算の50%より下には削らない</li>
+<li>削れる額が足りなければ、増やす率を自動で下げる</li>
+<li>配った購入数が3件未満の広告は動かさない（仮）</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="alt">
+<h2>FastAPIのアプリ1つに、画面・計測・提案が入っている</h2>
 <p><span>Pythonだけで動きます。画面はJinja2でHTMLを組み立て、データはSQLiteのファイル（<code>demo.db</code>）に保存します。</span></p>
 <div class="two">
 <div>
@@ -100,6 +126,8 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <tr><td><code>main.py</code></td><td>URLごとの処理と画面の表示</td></tr>
 <tr><td><code>tracking.py</code></td><td>Cookieの発行と接触の記録。すべてのアクセスがここを通る</td></tr>
 <tr><td><code>attribution.py</code></td><td>認知と決め手の計算。DBや画面を使わないので、単独でテストできる</td></tr>
+<tr><td><code>proposal.py</code></td><td>松竹梅の配分の計算。これも単独でテストできる</td></tr>
+<tr><td><code>sample_data.py</code></td><td>提案を試すための架空のデータ</td></tr>
 <tr><td><code>ads.py</code></td><td>見本の広告と、広告ごとの表示色</td></tr>
 <tr><td><code>models.py</code></td><td>DBに保存する項目の定義</td></tr>
 <tr><td><code>db.py</code></td><td>DBへの接続</td></tr>
@@ -113,20 +141,22 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <table>
 <tr><td>Touch<br><span class="sub">接触</span></td><td>訪問者ID、媒体、キャンペーンID、広告セットID、広告ID、来たページ、日時</td></tr>
 <tr><td>Purchase<br><span class="sub">購入</span></td><td>注文ID、訪問者ID、日時</td></tr>
+<tr><td>AdBudget<br><span class="sub">広告費</span></td><td>媒体、広告ID、金額</td></tr>
 </table>
-<p>2つを結ぶのは訪問者IDだけです。名前やメールアドレスは保存しません。</p>
+<p>接触と購入を結ぶのは訪問者IDだけです。名前やメールアドレスは保存しません。</p>
 <h3>画面</h3>
 <table>
 <tr><td><code>/lp</code></td><td>ダミーの商品ページ</td></tr>
 <tr><td><code>/thanks</code></td><td>購入完了</td></tr>
 <tr><td><code>/me</code></td><td>自分の記録の確認</td></tr>
 <tr><td><code>/admin</code></td><td>計測結果。CSVでも書き出せる</td></tr>
+<tr><td><code>/admin/proposal</code></td><td>広告費の入力と、松竹梅の提案</td></tr>
 </table>
 </div>
 </div>
 </section>
 
-<section class="alt">
+<section>
 <h2>計算ルールには、まだ仮のものがある</h2>
 <div class="two">
 <div>
@@ -148,7 +178,7 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 </div>
 </section>
 
-<section>
+<section class="alt">
 <h2>まだできないこと</h2>
 <div class="two">
 <div>
@@ -163,8 +193,8 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <div>
 <h3>まだ作っていない・試していないもの</h3>
 <ul>
-<li>広告費の取り込みと評価CPA</li>
-<li>松竹梅の予算配分の提案と適用</li>
+<li>広告費のCSV取り込み。今は画面から手入力</li>
+<li>選んだ配分の適用、履歴、元に戻す機能</li>
 <li>Adasi.aiとの連携</li>
 <li>Cookieの同意バナーとプライバシーポリシー</li>
 <li>インターネットへの公開と、本物のインスタからの動作確認。確認済みなのはPC上での動作だけ</li>
@@ -173,7 +203,7 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 </div>
 </section>
 
-<section class="alt">
+<section>
 <h2>自分のPCで動かす</h2>
 <p><span>Python 3.13とGitが必要です。Windowsではパスが長いとライブラリの読み込みに失敗するので、<code>C:\dev</code>のような短い場所に置いてください。</span></p>
 <pre>git clone https://github.com/fca2506060002-coder/katapa_demo.git
@@ -181,8 +211,8 @@ cd katapa_demo
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m uvicorn app.main:app --reload</pre>
-<p><span>起動したら <code>http://127.0.0.1:8000/admin/links</code> を開きます。見本のURLを順番に開いて「購入する」を押し、<code>/admin</code>で結果を確認してください。</span></p>
-<p><span>コードは <code>attribution.py</code>、<code>tracking.py</code>、<code>main.py</code> の順に読むと分かりやすいです。リポジトリは <a href="https://github.com/fca2506060002-coder/katapa_demo">GitHubのkatapa_demo</a> にあります。</span></p>
+<p><span>起動したら <code>http://127.0.0.1:8000/admin/links</code> を開きます。見本のURLを順番に開いて「購入する」を押し、<code>/admin</code>で結果を確認してください。予算の提案は <code>/admin/proposal</code> の「見本データを入れる」を押すとすぐ試せます。</span></p>
+<p><span>コードは <code>attribution.py</code>、<code>proposal.py</code>、<code>tracking.py</code>、<code>main.py</code> の順に読むと分かりやすいです。リポジトリは <a href="https://github.com/fca2506060002-coder/katapa_demo">GitHubのkatapa_demo</a> にあります。</span></p>
 </section>
 
 <script>
@@ -212,6 +242,8 @@ const reset=()=>{cur=[];done=[];none=0;seen=new Set();bought=null;msg='まだ何
 document.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>click(b.dataset.ad));
 $('buy').onclick=buy;$('reset').onclick=reset;
 reset();ads.forEach(click);buy();
+$('plans').innerHTML=[['今の配分',[30,30,40],'43件'],['梅（＋20%）',[36,24,40],'44.4件'],['竹（＋50%）',[45,15,40],'46.5件'],['松（＋100%）',[60,15,25],'49件']].map(([n,v,e])=>`<div class="plan"><b>${n}</b><div>${v.map((x,i)=>`<span class="${ads[i]}" style="width:${x}%">${x}万</span>`).join('')}</div><span>${e}</span></div>`).join('')
+  +'<p class="sub">左から順に、青がad_001、黄がad_002、ピンクがad_003。右端は購入数（今の配分は実績、ほかは推定）</p>';
 }
 </script>
 </body>

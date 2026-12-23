@@ -5,6 +5,7 @@
 - /thanks    購入完了ページ
 - /me        自分の訪問者IDと接触履歴（デモ中の確認用）
 - /admin     広告ごとの認知・決め手の集計と、購入ごとの接触の流れ
+- /admin/proposal  松竹梅の予算配分の提案
 - /admin/links  テスト用の広告URLを作る
 """
 import csv
@@ -18,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
@@ -34,10 +35,14 @@ from app.attribution import (
     build_journeys,
 )
 from app.db import get_session, init_db
-from app.models import Purchase, Touch, as_utc
+from app.models import AdBudget, Purchase, Touch, as_utc
+from app.proposal import FLOOR_PERCENT, MIN_PURCHASES, AdInput, propose
+from app.sample_data import count_sample, load_sample
 from app.tracking import MAX_PARAM_LEN, TrackingMiddleware, record_touch
 
 JST = timezone(timedelta(hours=9))
+MAX_BUDGET = 1_000_000_000  # 1広告あたりの入力の上限（円）
+JOURNEYS_SHOWN = 20  # 計測結果に並べる購入の件数
 
 
 def to_jst(dt: Optional[datetime]) -> Optional[datetime]:
@@ -56,6 +61,7 @@ app.add_middleware(TrackingMiddleware)
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 templates.env.filters["jst"] = lambda dt: to_jst(dt).strftime("%m/%d %H:%M:%S") if dt else ""
 templates.env.filters["ad_css"] = ad_css
+templates.env.filters["yen"] = lambda v: "―" if v is None else f"{v:,.0f}円"
 templates.env.filters["num"] = lambda v: f"{v:g}"
 
 
@@ -162,7 +168,8 @@ def admin(request: Request, lookback: int = DEFAULT_LOOKBACK_DAYS, session: Sess
         request,
         "admin.html",
         {
-            "journeys": journeys,
+            "journeys": journeys[:JOURNEYS_SHOWN],
+            "sample_count": count_sample(session),
             "results": results,
             "no_touch": no_touch,
             "purchase_count": len(journeys),
@@ -170,6 +177,69 @@ def admin(request: Request, lookback: int = DEFAULT_LOOKBACK_DAYS, session: Sess
             "lookback": lookback,
         },
     )
+
+
+# ---- 松竹梅の提案 ----
+@app.get("/admin/proposal", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+def admin_proposal(
+    request: Request, lookback: int = DEFAULT_LOOKBACK_DAYS, session: Session = Depends(get_session)
+):
+    lookback = max(1, min(lookback, 365))
+    results, _ = attribute(load_journeys(session, lookback))
+    measured = {(r.source, r.ad_id): r for r in results}
+    budgets = {(b.source, b.ad_id): b.amount for b in session.exec(select(AdBudget))}
+    # 購入につながっていない広告も、広告費を入力できるように並べる
+    touched = set(session.exec(select(Touch.source, Touch.ad_id).distinct()).all())
+    ads = []
+    for key in sorted({tuple(k) for k in touched} | set(budgets)):
+        r = measured.get(key)
+        ads.append(
+            AdInput(key[0], key[1], budgets.get(key), r.total if r else 0.0, r.last_click if r else 0)
+        )
+    proposal = propose(ads)
+    return templates.TemplateResponse(
+        request,
+        "proposal.html",
+        {
+            "proposal": proposal,
+            "current_rows": [(a.ad_id, a.budget or 0) for a in ads],
+            "plan_rows": {p.name: [(r.ad.ad_id, r.new_budget) for r in p.rows] for p in proposal.plans},
+            "sample_count": count_sample(session),
+            "lookback": lookback,
+            "floor": FLOOR_PERCENT,
+            "min_purchases": MIN_PURCHASES,
+            "max_budget": MAX_BUDGET,
+        },
+    )
+
+
+@app.post("/admin/budgets", dependencies=[Depends(require_admin)])
+def admin_budgets(
+    source: list[str] = Form(),
+    ad_id: list[str] = Form(),
+    amount: list[str] = Form(),
+    lookback: int = DEFAULT_LOOKBACK_DAYS,
+    session: Session = Depends(get_session),
+):
+    """広告費を保存する。空欄にした広告は未入力に戻す。"""
+    if not len(source) == len(ad_id) == len(amount):
+        raise HTTPException(status_code=400, detail="入力の数が合いません")
+    for src, ad, raw in zip(source, ad_id, amount):
+        raw = raw.strip()
+        if not raw:
+            session.exec(delete(AdBudget).where(AdBudget.source == src, AdBudget.ad_id == ad))
+            continue
+        if not (raw.isascii() and raw.isdigit() and len(raw) <= 10 and int(raw) <= MAX_BUDGET):
+            raise HTTPException(status_code=400, detail=f"広告費は0〜{MAX_BUDGET:,}の整数で入力してください")
+        session.merge(AdBudget(source=src, ad_id=ad, amount=int(raw)))
+    session.commit()
+    return RedirectResponse(f"/admin/proposal?lookback={lookback}", status_code=303)
+
+
+@app.post("/admin/sample", dependencies=[Depends(require_admin)])
+def admin_sample(session: Session = Depends(get_session)):
+    load_sample(session)
+    return RedirectResponse("/admin/proposal", status_code=303)
 
 
 @app.get("/admin/links", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
@@ -217,5 +287,6 @@ def admin_export(lookback: int = DEFAULT_LOOKBACK_DAYS, session: Session = Depen
 def admin_reset(session: Session = Depends(get_session)):
     session.exec(delete(Touch))
     session.exec(delete(Purchase))
+    session.exec(delete(AdBudget))
     session.commit()
     return RedirectResponse("/admin", status_code=303)

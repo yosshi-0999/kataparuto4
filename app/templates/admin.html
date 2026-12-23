@@ -4,6 +4,7 @@
 <nav>
   <ul><li><strong>計測結果</strong></li></ul>
   <ul>
+    <li><a href="/admin/proposal?lookback={{ lookback }}">予算配分の提案</a></li>
     <li><a href="/admin/links">テスト用URL</a></li>
     <li><a href="/admin/export.csv?lookback={{ lookback }}">CSV書き出し</a></li>
   </ul>
@@ -17,6 +18,8 @@
 </form>
 
 <p>購入 <strong>{{ purchase_count }}</strong> 件（うち広告経由でない購入 {{ no_touch }} 件）／ 接触 <strong>{{ touch_count }}</strong> 件</p>
+
+{% if sample_count %}<p><mark>見本データ（架空）の購入 {{ sample_count }} 件を含みます。</mark></p>{% endif %}
 
 <h2>広告ごとの集計</h2>
 <p class="muted">最初の広告を「認知」、最後の広告を「決め手」として、1件の購入を0.5件ずつ配っています。「最後だけで数えた件数」と比べると、認知の広告が見落とされていることが分かります。</p>
@@ -40,7 +43,7 @@
 {% endif %}
 
 <h2>購入ごとの接触の流れ</h2>
-<p class="muted">色は広告ごとに決まっています。役割（認知・決め手・中間）は文字で示しています。</p>
+<p class="muted">色は広告ごとに決まっています。役割（認知・決め手・中間）は文字で示しています。{% if purchase_count > journeys|length %}新しい順に{{ journeys|length }}件だけ表示しています。{% endif %}</p>
 {% for j in journeys %}
 <article>
   <div class="muted">{{ j.purchase.at|jst }} ／ 注文ID <code>{{ j.purchase.purchase_id }}</code></div>
@@ -60,7 +63,7 @@
 <p>購入はまだありません。</p>
 {% endfor %}
 
-<form method="post" action="/admin/reset" onsubmit="return confirm('接触と購入のデータをすべて削除します。よろしいですか？')">
+<form method="post" action="/admin/reset" onsubmit="return confirm('接触・購入・広告費のデータをすべて削除します。よろしいですか？')">
   <button type="submit" class="outline contrast">デモデータをすべて削除</button>
 </form>
 {% endblock %}

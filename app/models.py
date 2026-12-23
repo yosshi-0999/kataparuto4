@@ -34,3 +34,11 @@ class Purchase(SQLModel, table=True):
     order_id: str = Field(index=True, unique=True)
     visitor_id: str = Field(index=True)
     purchased_at: datetime = Field(default_factory=utcnow, index=True)
+
+
+class AdBudget(SQLModel, table=True):
+    """広告ごとの広告費（円）。デモでは、これを「今の予算」として扱う。"""
+
+    source: str = Field(primary_key=True)
+    ad_id: str = Field(primary_key=True)
+    amount: int

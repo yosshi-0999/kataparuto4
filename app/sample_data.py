@@ -1,0 +1,51 @@
+"""松竹梅の提案を試すための見本データ（架空）。訪問者IDと注文IDは必ず sample- で始まる。"""
+from datetime import timedelta
+
+from sqlmodel import Session, delete, select
+
+from app.ads import SAMPLE_ADS
+from app.models import AdBudget, Purchase, Touch, utcnow
+
+PREFIX = "sample-"
+
+# (接触した広告の順番, 購入の件数)
+_JOURNEYS = [
+    (["ad_001", "ad_003"], 15),
+    (["ad_001", "ad_002", "ad_003"], 5),
+    (["ad_001", "ad_002"], 10),
+    (["ad_001"], 2),
+    (["ad_002"], 5),
+    (["ad_003"], 6),
+]
+_BUDGETS = {"ad_001": 300_000, "ad_002": 300_000, "ad_003": 400_000}
+
+
+def load_sample(session: Session) -> None:
+    """見本データを入れる。何度押しても増えないよう、前の見本を消してから入れ直す。"""
+    session.exec(delete(Touch).where(Touch.visitor_id.startswith(PREFIX)))
+    session.exec(delete(Purchase).where(Purchase.visitor_id.startswith(PREFIX)))
+
+    ads = {ad_id: (source, camp, adset) for source, camp, adset, ad_id, _ in SAMPLE_ADS}
+    now = utcnow()
+    paths = [path for path, count in _JOURNEYS for _ in range(count)]
+    for n, path in enumerate(paths):
+        key = f"{PREFIX}{n:03d}"
+        bought_at = now - timedelta(hours=3 * n + 1)
+        session.add(Purchase(order_id=key, visitor_id=key, purchased_at=bought_at))
+        for i, ad_id in enumerate(path):
+            source, camp, adset = ads[ad_id]
+            session.add(
+                Touch(
+                    visitor_id=key, source=source, campaign_id=camp, adset_id=adset, ad_id=ad_id,
+                    landing_path="/lp", landed_at=bought_at - timedelta(days=len(path) - i),
+                )
+            )
+
+    for ad_id, amount in _BUDGETS.items():
+        source = ads[ad_id][0]
+        session.merge(AdBudget(source=source, ad_id=ad_id, amount=amount))
+    session.commit()
+
+
+def count_sample(session: Session) -> int:
+    return len(session.exec(select(Purchase.id).where(Purchase.visitor_id.startswith(PREFIX))).all())
