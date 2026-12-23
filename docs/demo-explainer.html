@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>広告計測デモの仕組み</title>
+<meta name="claude:search" content="広告クリック計測デモの構成と仕組みを、開発チーム向けに説明するページ。広告を順番にクリックして購入すると、記録される接触と、認知・決め手の件数がその場で変わる。処理の流れ、ファイル構成、データ、計算ルール、未対応の点、起動手順も載っている。アトリビューション計測の解説。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111214,#ecedef);--sub:light-dark(#50545b,#a6abb3);--panel:light-dark(#fff,#202226);--line:light-dark(#c6c9ce,#3b3e44);--hot:#ff4f00;--hotink:light-dark(#b83800,#ff8a52)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Geist,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+section>*{max-width:1160px;margin-inline:auto}
+section.alt{background:var(--panel)}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.15;font-weight:600;margin-block:0 12px}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.3;font-weight:600;margin-block:0 12px}
+h3{font-size:17px;margin:0 0 4px}
+p{margin-block:0 16px}
+section>p{max-width:1160px}section>p>span{display:block;max-width:44em}
+a{color:var(--hotink)}
+code{font:.9em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{background:#111214;color:#f1f1f1;padding:16px;overflow-x:auto;margin-block:8px 16px;line-height:1.6}
+.sub{color:var(--sub);font-size:14px}
+.sim{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);background:var(--panel);margin-top:24px}
+.sim>div{padding:clamp(16px,2.5vw,28px)}
+.sim>div:first-child{background:#111214;color:#f3f3f4}
+.sim>div:first-child .sub{color:#b4b8bf}
+button{display:block;width:100%;min-height:48px;margin-top:10px;padding:8px 14px;font:500 16px/1.4 inherit;font-family:inherit;text-align:start;border:1px solid #5b5f67;background:#25272b;color:#fff;cursor:pointer}
+button:hover{border-color:#fff}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#buy{background:var(--hot);border-color:var(--hot);color:#111;font-weight:600}
+#reset{background:none}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:36px;margin-bottom:18px}
+.path b{border:1px solid var(--ink);padding:2px 10px;font-weight:500}
+.path .on{background:var(--hot);border-color:var(--hot);color:#111}
+.bar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 7em;gap:10px;align-items:center;margin-block:8px}
+.bar i{display:flex;height:22px;background:var(--bg)}
+.bar i u{background:var(--ink)}.bar i u+u{background:var(--hot)}
+.bar span:last-child{text-align:end;font-size:14px}
+ol{list-style:none;padding:0;margin-block:0;counter-reset:s}
+ol li{display:grid;grid-template-columns:2.2em minmax(0,1fr) minmax(0,15em);gap:4px 16px;padding-block:16px;border-top:1px solid var(--line);counter-increment:s}
+ol li::before{content:counter(s);font-size:24px;line-height:1.2;font-weight:600;color:var(--hotink)}
+ol li>code{color:var(--sub)}
+ol p{margin:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,48px)}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:start;vertical-align:top;padding:10px 12px 10px 0;border-top:1px solid var(--line)}
+th{font-weight:500;color:var(--sub);font-size:14px}
+ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{margin-top:0}
+@media(max-width:700px){.sim,.two{grid-template-columns:minmax(0,1fr)}ol li{grid-template-columns:1.8em minmax(0,1fr)}ol li>code{grid-column:2}}
+</style>
+</head>
+<body>
+
+<section>
+<h1>広告のクリックをCookieでつなぎ、購入への貢献を数えるデモ</h1>
+<p><span>広告をクリックして来た人に番号を付け、その人が買ったときに「それまでにどの広告をクリックしたか」をさかのぼります。最初の広告を「認知」、最後の広告を「決め手」として、0.5件ずつ配ります。</span></p>
+<div class="sim">
+  <div>
+    <h3>お客さんの操作</h3>
+    <p class="sub">押すと、右の記録が変わります。</p>
+    <button id="a1" data-ad="ad_001">ad_001 ブランド動画をクリック</button>
+    <button id="a2" data-ad="ad_002">ad_002 商品紹介をクリック</button>
+    <button id="a3" data-ad="ad_003">ad_003 期間限定セールをクリック</button>
+    <button id="buy">購入する</button>
+    <button id="reset">最初からやり直す</button>
+  </div>
+  <div aria-live="polite">
+    <h3>サーバーに残る記録</h3>
+    <p class="sub" id="msg"></p>
+    <div class="path" id="path"></div>
+    <h3>広告ごとの件数</h3>
+    <p class="sub">黒（ダークモードでは白）が認知、オレンジが決め手</p>
+    <div id="bars"></div>
+    <p class="sub" id="sum"></p>
+  </div>
+</div>
+<p class="sub" style="margin-top:10px">このページの中だけで動く再現です。計算ルールはデモ本体と同じです。</p>
+</section>
+
+<section class="alt">
+<h2>クリックから集計まで、5つの処理で動く</h2>
+<ol>
+<li><div><h3>広告のURLに目印を付けておく</h3><p>飛び先URLの後ろに、媒体や広告IDを書いておきます。例：<code>/lp?utm_source=instagram&amp;utm_content=ad_001</code></p></div><code>/admin/links で見本を表示</code></li>
+<li><div><h3>来た人に訪問者IDを渡す</h3><p>ランダムな番号を作り、<code>vid</code>という名前のCookieとしてブラウザに保存します。同じブラウザで次に来たときは、同じ番号が届きます。会員登録はいりません。</p></div><code>app/tracking.py</code></li>
+<li><div><h3>クリックを「接触」として保存する</h3><p>URLに目印があれば、訪問者ID、媒体、広告ID、日時をDBに書き込みます。目印がない訪問は記録しません。</p></div><code>app/tracking.py → Touch</code></li>
+<li><div><h3>購入を保存する</h3><p>「購入する」が押されたら、注文IDと訪問者IDをDBに書き込みます。決済はしないダミーの購入です。</p></div><code>app/main.py → Purchase</code></li>
+<li><div><h3>訪問者IDでつないで集計する</h3><p>計測結果の画面を開くたびに、同じ訪問者IDの接触と購入を結び付け、認知と決め手の件数を計算します。</p></div><code>app/attribution.py → /admin</code></li>
+</ol>
+</section>
+
+<section>
+<h2>FastAPIのアプリ1つに、画面・計測・集計が入っている</h2>
+<p><span>Pythonだけで動きます。画面はJinja2でHTMLを組み立て、データはSQLiteのファイル（<code>demo.db</code>）に保存します。</span></p>
+<div class="two">
+<div>
+<h3>ファイルの役割</h3>
+<table>
+<tr><td><code>main.py</code></td><td>URLごとの処理と画面の表示</td></tr>
+<tr><td><code>tracking.py</code></td><td>Cookieの発行と接触の記録。すべてのアクセスがここを通る</td></tr>
+<tr><td><code>attribution.py</code></td><td>認知と決め手の計算。DBや画面を使わないので、単独でテストできる</td></tr>
+<tr><td><code>models.py</code></td><td>DBに保存する項目の定義</td></tr>
+<tr><td><code>db.py</code></td><td>DBへの接続</td></tr>
+<tr><td><code>templates/</code></td><td>画面のHTML</td></tr>
+<tr><td><code>tests/</code></td><td>計算ルールと、クリックから購入までの自動テスト</td></tr>
+</table>
+<p class="sub"><code>tests/</code>以外は<code>app/</code>の中にあります。</p>
+</div>
+<div>
+<h3>保存するデータ</h3>
+<table>
+<tr><td>Touch<br><span class="sub">接触</span></td><td>訪問者ID、媒体、キャンペーンID、広告セットID、広告ID、来たページ、日時</td></tr>
+<tr><td>Purchase<br><span class="sub">購入</span></td><td>注文ID、訪問者ID、日時</td></tr>
+</table>
+<p>2つを結ぶのは訪問者IDだけです。名前やメールアドレスは保存しません。</p>
+<h3>画面</h3>
+<table>
+<tr><td><code>/lp</code></td><td>ダミーの商品ページ</td></tr>
+<tr><td><code>/thanks</code></td><td>購入完了</td></tr>
+<tr><td><code>/me</code></td><td>自分の記録の確認</td></tr>
+<tr><td><code>/admin</code></td><td>計測結果。CSVでも書き出せる</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<section class="alt">
+<h2>計算ルールには、まだ仮のものがある</h2>
+<div class="two">
+<div>
+<h3>件数の配り方</h3>
+<ul>
+<li>最初の広告に認知0.5件、最後の広告に決め手0.5件</li>
+<li>接触が1回だけ、または最初と最後が同じ広告なら、その広告に合計1件</li>
+<li>真ん中の広告は0件。真ん中にも配るかどうかは、メンターへの確認事項</li>
+</ul>
+</div>
+<div>
+<h3>仮に決めた条件</h3>
+<ul>
+<li>数えるのは購入前の30日分。画面で日数を変えられる</li>
+<li>2回目の購入では、前回の購入より後の接触だけを使う</li>
+<li>同じ広告に30分以内にまた来ても、1回と数える</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2>まだできないこと</h2>
+<div class="two">
+<div>
+<h3>この方式では追えないもの</h3>
+<ul>
+<li>見ただけで、クリックしなかった広告</li>
+<li>スマホで見てPCで買うなど、端末をまたいだ人</li>
+<li>インスタのアプリ内ブラウザで見て、あとでSafariから買った人</li>
+</ul>
+<p>どれも、Cookieがブラウザごとに別々なことや、クリックしないとサイトに来ないことが理由です。</p>
+</div>
+<div>
+<h3>まだ作っていない・試していないもの</h3>
+<ul>
+<li>広告費の取り込みと評価CPA</li>
+<li>松竹梅の予算配分の提案と適用</li>
+<li>Adasi.aiとの連携</li>
+<li>Cookieの同意バナーとプライバシーポリシー</li>
+<li>インターネットへの公開と、本物のインスタからの動作確認。確認済みなのはPC上での動作だけ</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="alt">
+<h2>自分のPCで動かす</h2>
+<p><span>Python 3.13とGitが必要です。Windowsではパスが長いとライブラリの読み込みに失敗するので、<code>C:\dev</code>のような短い場所に置いてください。</span></p>
+<pre>git clone https://github.com/fca2506060002-coder/katapa_demo.git
+cd katapa_demo
+py -3.13 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m uvicorn app.main:app --reload</pre>
+<p><span>起動したら <code>http://127.0.0.1:8000/admin/links</code> を開きます。見本のURLを順番に開いて「購入する」を押し、<code>/admin</code>で結果を確認してください。</span></p>
+<p><span>コードは <code>attribution.py</code>、<code>tracking.py</code>、<code>main.py</code> の順に読むと分かりやすいです。リポジトリは <a href="https://github.com/fca2506060002-coder/katapa_demo">GitHubのkatapa_demo</a> にあります。</span></p>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i), ads=['ad_001','ad_002','ad_003'];
+let cur,done,none,msg;
+const credit=t=>{const r={};ads.forEach(a=>r[a]=[0,0,0]);
+  done.forEach(j=>{r[j[0]][0]+=.5;r[j.at(-1)][1]+=.5;r[j.at(-1)][2]++});return r};
+let seen, bought;
+const draw=()=>{
+  const p=bought||cur;
+  $('msg').textContent=msg;
+  $('path').innerHTML=p.length?p.map((a,i)=>`<b class="${bought&&i===p.length-1?'on':''}">${a}${bought?(p.length===1?'：認知と決め手':i===0?'：認知':i===p.length-1?'：決め手':'：0件'):''}</b>`).join('→')+(bought?'→ 購入':''):'<span class="sub">接触の記録なし</span>';
+  const r=credit(), max=Math.max(1,...ads.map(a=>r[a][0]+r[a][1]));
+  $('bars').innerHTML=ads.map(a=>`<div class="bar"><span>${a}</span><i><u style="width:${r[a][0]/max*100}%"></u><u style="width:${r[a][1]/max*100}%"></u></i><span>${r[a][0]+r[a][1]}件</span></div>`).join('');
+  $('sum').textContent=`購入${done.length+none}件（広告経由でない購入${none}件）。最後の広告だけで数えると、`+ads.map(a=>`${a}は${r[a][2]}件`).join('、')+'。';
+};
+const click=a=>{bought=null;
+  if(seen.has(a))msg=`${a}は30分以内の再訪とみなし、記録しません。`;
+  else{seen.add(a);cur.push(a);msg=`${a}の接触を、訪問者IDと一緒に保存しました。`}
+  draw()};
+const buy=()=>{bought=cur;
+  if(cur.length){done.push(cur);msg='購入を保存し、訪問者IDで接触とつなぎました。'}
+  else{none++;msg='前回の購入より後に接触がないので、広告経由でない購入と数えます。'}
+  cur=[];draw()};
+const reset=()=>{cur=[];done=[];none=0;seen=new Set();bought=null;msg='まだ何も記録されていません。';draw()};
+document.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>click(b.dataset.ad));
+$('buy').onclick=buy;$('reset').onclick=reset;
+reset();ads.forEach(click);buy();
+}
+</script>
+</body>
+</html>
