@@ -3,7 +3,8 @@
 - 訪問者IDはサーバーのレスポンスで HttpOnly Cookie として発行する。
   JavaScriptで付けるCookieより、Safariの制限（約7日で消える）を受けにくい。
 - URLに utm_source が付いたGETリクエストを「接触」として保存する。
-- 同じ人が同じ広告から30分以内にもう一度来た場合（再読み込みなど）は、二重に数えない。
+- 直前の接触と同じ広告から30分以内にもう一度来た場合（再読み込みなど）は、二重に数えない。
+  間に別の広告をはさんだ場合（A → B → A）は、2回目のAも記録する。
 """
 import os
 import re
@@ -17,7 +18,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
 from app.db import engine
-from app.models import Touch, utcnow
+from app.models import Touch, as_utc, utcnow
 
 COOKIE_NAME = "vid"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 400  # ブラウザが認める上限の約400日
@@ -60,16 +61,14 @@ def record_touch(
         return None
     ad_id = _clean(ad_id) or UNSET_AD_ID
 
-    since = utcnow() - DEDUP_WINDOW
-    dup = session.exec(
-        select(Touch).where(
-            Touch.visitor_id == visitor_id,
-            Touch.source == source,
-            Touch.ad_id == ad_id,
-            Touch.landed_at >= since,
-        )
+    last = session.exec(
+        select(Touch).where(Touch.visitor_id == visitor_id).order_by(Touch.landed_at.desc(), Touch.id.desc())
     ).first()
-    if dup:
+    if (
+        last
+        and (last.source, last.ad_id) == (source, ad_id)
+        and as_utc(last.landed_at) >= utcnow() - DEDUP_WINDOW
+    ):
         return None
 
     touch = Touch(

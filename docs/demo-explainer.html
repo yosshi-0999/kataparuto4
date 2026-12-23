@@ -119,7 +119,7 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <section class="alt">
 <h2>人が確認してから適用し、あとで元に戻せる</h2>
 <ol>
-<li><div><h3>配分を1つ選び、変更前と変更後を確かめる</h3><p>この画面を開いただけでは、何も変わりません。確認したあとに計測結果や予算が変わっていたら、適用せずに確認からやり直します。</p></div><code>/admin/apply</code></li>
+<li><div><h3>配分を1つ選び、変更前と変更後を確かめる</h3><p>この画面を開いただけでは、何も変わりません。確認したあとに変更前や変更後の額が変わっていたら、適用せずに確認からやり直します。</p></div><code>/admin/apply</code></li>
 <li><div><h3>名前を入れて「適用」を押す</h3><p>適用した額を「今の予算」として保存します。ボタンを2回押しても、適用は1回だけです。</p></div><code>app/applying.py</code></li>
 <li><div><h3>変更一覧をCSVで書き出す</h3><p>Adasi.aiとはまだつながっていないので、<b>広告の実際の予算は変わりません</b>。CSVを見ながら、媒体の管理画面で変更します。</p></div><code>app/connectors/csv_export.py</code></li>
 <li><div><h3>履歴を見て、必要なら元に戻す</h3><p>いつ、誰が、どの配分を適用したかが残ります。元に戻せるのは、まだ戻していない適用のうち最も新しいものです。</p></div><code>/admin/history</code></li>
@@ -188,7 +188,7 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <ul>
 <li>数えるのは購入前の30日分。画面で日数を変えられる</li>
 <li>2回目の購入では、前回の購入より後の接触だけを使う</li>
-<li>同じ広告に30分以内にまた来ても、1回と数える</li>
+<li>直前と同じ広告に30分以内にまた来ても、1回と数える。A → B → Aのように別の広告をはさめば、2回目のAも数える</li>
 </ul>
 </div>
 </div>
@@ -238,7 +238,7 @@ const $=i=>document.getElementById(i), ads=['ad_001','ad_002','ad_003'];
 let cur,done,none,msg;
 const credit=t=>{const r={};ads.forEach(a=>r[a]=[0,0,0]);
   done.forEach(j=>{r[j[0]][0]+=.5;r[j.at(-1)][1]+=.5;r[j.at(-1)][2]++});return r};
-let seen, bought;
+let last, bought;
 const draw=()=>{
   const p=bought||cur;
   $('msg').textContent=msg;
@@ -248,14 +248,14 @@ const draw=()=>{
   $('sum').textContent=`購入${done.length+none}件（広告経由でない購入${none}件）。最後の広告だけで数えると、`+ads.map(a=>`${a}は${r[a][2]}件`).join('、')+'。';
 };
 const click=a=>{bought=null;
-  if(seen.has(a))msg=`${a}は30分以内の再訪とみなし、記録しません。`;
-  else{seen.add(a);cur.push(a);msg=`${a}の接触を、訪問者IDと一緒に保存しました。`}
+  if(last===a)msg=`${a}は直前と同じ広告なので、30分以内の再訪とみなし、記録しません。`;
+  else{last=a;cur.push(a);msg=`${a}の接触を、訪問者IDと一緒に保存しました。`}
   draw()};
 const buy=()=>{bought=cur;
   if(cur.length){done.push(cur);msg='購入を保存し、訪問者IDで接触とつなぎました。'}
   else{none++;msg='前回の購入より後に接触がないので、広告経由でない購入と数えます。'}
   cur=[];draw()};
-const reset=()=>{cur=[];done=[];none=0;seen=new Set();bought=null;msg='まだ何も記録されていません。';draw()};
+const reset=()=>{cur=[];done=[];none=0;last=null;bought=null;msg='まだ何も記録されていません。';draw()};
 document.querySelectorAll('[data-ad]').forEach(b=>b.onclick=()=>click(b.dataset.ad));
 $('buy').onclick=buy;$('reset').onclick=reset;
 reset();ads.forEach(click);buy();

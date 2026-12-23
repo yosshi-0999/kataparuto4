@@ -3,7 +3,97 @@
 インスタ広告のクリックをCookieで記録し、購入ごとに「最初の広告＝認知」「最後の広告＝決め手」として
 0.5件ずつ配って集計し、その結果から松竹梅の3パターンで予算配分を提案し、選んだ配分を適用するデモです。
 
+## 仕組み
+
+広告をクリックして来た人にCookieで番号（訪問者ID）を付け、その人が購入したときに、同じ番号のクリック履歴をさかのぼります。
+
+1. **目印を付ける**：広告の飛び先URLに、媒体や広告IDを書いておく（UTMパラメータ）
+2. **クリックを記録する**：サイトに来た人に訪問者IDを発行し、URLの目印と一緒に「接触」として保存する
+3. **購入を記録する**：「購入する」が押されたら、注文IDと訪問者IDを保存する
+4. **貢献を数える**：訪問者IDで接触と購入をつなぎ、最初の広告を「認知」、最後の広告を「決め手」として0.5件ずつ配る
+5. **配分を提案する**：広告費 ÷ 配った購入数（評価CPA）を広告ごとに出し、良い広告を増やす案を松竹梅の3つ作る
+6. **適用する**：人が変更前と変更後を確認してから適用し、履歴に残す。あとで元に戻せる
+
+4と5は、画面を開くたびに保存済みの接触と購入から計算し直します。集計結果はDBに保存しません。
+
+```mermaid
+sequenceDiagram
+    actor V as お客さん
+    participant A as アプリ (FastAPI)
+    participant D as DB
+    actor M as 担当者
+
+    V->>A: 広告をクリック（/lp?utm_source=...&utm_content=ad_001）
+    A->>D: 接触を保存（訪問者ID、媒体、広告ID、日時）
+    A-->>V: 商品ページと、訪問者IDのCookie
+    Note over V,A: 別の広告をクリックすると、同じ訪問者IDで接触が増える
+    V->>A: 購入する（POST /buy）
+    A->>D: 購入を保存（注文ID、訪問者ID、日時）
+
+    M->>A: 広告費を入力（/admin/proposal）
+    A->>D: 接触、購入、広告費を読み込む
+    A-->>M: 評価CPAと松竹梅の配分案
+    M->>A: 案を1つ選ぶ（/admin/apply）
+    A-->>M: 変更前と変更後の確認画面
+    M->>A: 名前を入れて適用
+    A->>D: 今の予算と適用の履歴を保存
+    A-->>M: 履歴と、変更一覧のCSV
+```
+
+## システム構成図
+
+点線は、まだ作っていない部分です。
+
+```mermaid
+flowchart TB
+    visitor["お客さんのブラウザ<br/>Cookie: vid（訪問者ID）"]
+    staff["担当者のブラウザ"]
+
+    subgraph app["FastAPIアプリ"]
+        tracking["tracking.py<br/>Cookieの発行と接触の記録"]
+        main["main.py + templates/<br/>画面とルーティング"]
+        attribution["attribution.py<br/>認知と決め手の計算"]
+        proposal["proposal.py<br/>松竹梅の計算"]
+        applying["applying.py<br/>適用、履歴、元に戻す"]
+        connectors["connectors/<br/>適用先の切り替え"]
+    end
+
+    db[("DB<br/>SQLite / PostgreSQL")]
+    csv["変更一覧のCSV"]
+    adasi["Adasi.ai"]
+    media["広告媒体<br/>Meta / Google"]
+
+    visitor -->|"広告クリック、購入"| tracking
+    staff -->|"/admin"| tracking
+    tracking -->|"すべてのアクセスが通る"| main
+    tracking -->|"接触を保存"| db
+    main -->|"接触と購入"| attribution
+    main -->|"配った購入数と広告費"| proposal
+    main -->|"選んだ配分"| applying
+    main <-->|"読み書き"| db
+    applying -->|"今の予算と履歴"| db
+    applying --> connectors
+    main -->|"履歴から書き出す"| csv
+    csv -->|"人が管理画面で変更"| media
+    connectors -.->|"予算の変更"| adasi
+    adasi -.-> media
+
+    classDef todo stroke-dasharray: 5 5
+    class adasi todo
+```
+
+| テーブル | 保存する内容 |
+|---|---|
+| `Touch` | 接触：訪問者ID、媒体、キャンペーンID、広告セットID、広告ID、来たページ、日時 |
+| `Purchase` | 購入：注文ID、訪問者ID、日時 |
+| `AdBudget` | 計測した期間の広告費：媒体、広告ID、金額 |
+| `CurrentBudget` | 適用したあとの今の予算：媒体、広告ID、金額 |
+| `ApplyJob` | 適用1回分：日時、適用した人、配分の名前、適用先、元に戻したかどうか |
+| `ApplyItem` | 適用の中の広告ごとの記録：変更前、変更後、結果 |
+
 ## 動かし方（手元のPC）
+
+Windowsでは、パスが長いとライブラリの読み込みに失敗します。`C:\dev` のような短い場所に置いてください。
 
 ```powershell
 py -3.13 -m venv .venv
@@ -22,7 +112,7 @@ uvicorn app.main:app --reload
 
 | パス | 内容 |
 |---|---|
-| `/lp` | ダミー商品ページ（広告の飛び先）。`utm_*` 付きで来ると接触として記録 |
+| `/lp` | ダミー商品ページ（広告の飛び先）。`utm_source` 付きで来ると接触として記録 |
 | `/buy` → `/thanks` | 購入（デモ）。訪問者IDと注文IDを記録 |
 | `/me` | 自分の訪問者IDと接触履歴（デモ中の確認用） |
 | `/admin` | 広告ごとの認知・決め手・最後だけで数えた件数、購入ごとの接触の流れ |
@@ -30,7 +120,7 @@ uvicorn app.main:app --reload
 | `/admin/apply` | 選んだ配分の変更前と変更後を確認し、名前を入れて適用 |
 | `/admin/history` | いつ・誰が・どの配分を適用したかの履歴、変更一覧のCSV、元に戻す |
 | `/admin/links` | テスト用URLと、Meta広告のURLパラメータ設定例 |
-| `/admin/export.csv` | 要件の取り込み形式（購入ID、接触日時、媒体、広告ID）で書き出し |
+| `/admin/export.csv` | 要件の取り込み形式（購入ID、接触日時、媒体、広告ID）に、キャンペーンIDと広告セットIDを足して書き出し |
 | `POST /api/touch` | 計測API（あとで他社サイトにJavaScriptタグを入れるとき用） |
 
 ## URLの目印（UTMパラメータ）
@@ -41,6 +131,8 @@ uvicorn app.main:app --reload
 | `utm_campaign` | キャンペーンID | `{{campaign.id}}` |
 | `utm_term` | 広告セットID | `{{adset.id}}` |
 | `utm_content` | 広告ID | `{{ad.id}}` |
+
+`utm_source` がないと記録しません。`utm_content` がないと、広告IDは「(未設定)」になります。
 
 ## インスタで試す手順
 
@@ -60,7 +152,18 @@ uvicorn app.main:app --reload
 無料枠では、SQLiteのデータが再起動で消えます。残したいときは、Neon／SupabaseのPostgreSQLの接続URLを
 `DATABASE_URL` に入れ、`requirements.txt` の `psycopg` の行を有効にしてください。
 
-## 構成
+## 環境変数
+
+どれも省略できます。
+
+| 名前 | 内容 | 省略したとき |
+|---|---|---|
+| `DATABASE_URL` | DBの接続先 | `demo.db`（SQLite） |
+| `ADMIN_PASSWORD` | 管理画面のパスワード | 認証なし。公開するときは必ず設定する |
+| `COOKIE_SECURE` | `1` でCookieに常にSecureを付け、それ以外の値では付けない | HTTPSのときだけ付ける |
+| `BUDGET_APPLIER` | 予算の適用先。今は `csv` だけ | `csv` |
+
+## ファイル構成
 
 ```
 app/
@@ -76,6 +179,7 @@ app/
 ├ db.py           DB接続（DATABASE_URL で切り替え）
 └ templates/
 tests/            計算ロジックと通しの動作のテスト
+docs/             チーム向けの説明ページ（HTML）
 ```
 
 ## 計測の仕様
@@ -83,17 +187,19 @@ tests/            計算ロジックと通しの動作のテスト
 確定
 - 購入ごとに接触を日時順に並べ、最初の広告を「認知」、最後の広告を「決め手」とし、0.5件ずつ配る
 - 接触が1回だけ、全接触が同じ広告、最初と最後が同じ広告の場合は、その広告に計1件
-- 中間の接触は0件
+- 中間の接触は0件（真ん中の広告にも配るかどうかは、メンターに確認中）
 - 同じ時刻の接触は、媒体→広告IDの順で並べる
+- 直前の接触と同じ広告からすぐにまた来た場合は、再読み込みとみなして記録しない。間に別の広告をはさんだ場合（A → B → A）は記録し、最後のAが決め手になる
 
 仮（メンターに確認するまで）
+- 購入は、保存されているものをすべて数える（期間の絞り込みはない）
 - ルックバック期間は購入前30日（`/admin` の画面で変更して再計算できる）
 - 同じ人が2回以上購入した場合、前回の購入より後の接触だけを今回の購入に使う
-- 同じ人が同じ広告から30分以内にもう一度来た場合は、二重に数えない
+- 再読み込みとみなす時間は30分以内
 
 Cookie
 - 訪問者ID `vid` は、サーバーのレスポンスで HttpOnly・SameSite=Lax・約400日で発行する（来るたびに延長）
-- HTTPSで公開されている場合は Secure を付ける
+- HTTPSで公開されている場合は Secure を付ける（`COOKIE_SECURE` で変更できる）
 
 ## 予算配分の仕様
 
@@ -110,7 +216,7 @@ Cookie
 
 ## 適用の仕様
 
-- 必ず確認画面を通す。確認したあとに計測結果や予算が変わっていたら適用しない
+- 必ず確認画面を通す。確認したあとに計測結果や予算が変わり、変更内容（広告ごとの変更前と変更後の額）が確認画面と違うものになったら適用しない
 - 同じ確認画面から2回送信されても、適用は1回だけ
 - 適用した額は「今の予算」として、計測した期間の広告費とは分けて持つ。適用しても評価CPAは変わらない
 - 一部の広告だけ失敗した場合、成功した広告だけ「今の予算」を更新し、結果を履歴に残す
