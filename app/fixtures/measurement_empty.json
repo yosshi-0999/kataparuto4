@@ -1,0 +1,17 @@
+{
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": false,
+  "purchase_count": 0,
+  "ad_purchase_count": 0,
+  "no_touch_count": 0,
+  "touch_count": 0,
+  "average_cpa": null,
+  "average_last_click_cpa": null,
+  "units": [],
+  "journeys": []
+}

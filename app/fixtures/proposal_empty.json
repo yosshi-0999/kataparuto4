@@ -1,0 +1,14 @@
+{
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": false,
+  "already_applied": false,
+  "total_budget": 0,
+  "current_total": 0.0,
+  "plans": [],
+  "no_plan_reason": "no_data"
+}

@@ -1,0 +1,80 @@
+{
+  "mode": "apply",
+  "plan_name": "松",
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": true,
+  "already_applied": false,
+  "updates_platform": false,
+  "total_before": 50000,
+  "total_after": 50000,
+  "transfer": {
+    "from_platform": "google",
+    "to_platform": "meta",
+    "amount": 6500
+  },
+  "changes": [
+    {
+      "unit": {
+        "key": "meta:adset:adset_001",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_001",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "before": 12000,
+      "after": 24000,
+      "diff": 12000,
+      "reason": "評価CPAは18,000円で、平均の25,000円より安いため、増やします。認知で18.5件貢献しています。最後の広告だけで数えると3件に見えます。"
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_001",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_001",
+        "campaign_id": "g_camp_001",
+        "status": "ok"
+      },
+      "before": 17000,
+      "after": 10500,
+      "diff": -6500,
+      "reason": "評価CPAは28,333円で、平均の25,000円より高いため、削ります。"
+    },
+    {
+      "unit": {
+        "key": "meta:adset:adset_002",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_002",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "before": 11000,
+      "after": 5500,
+      "diff": -5500,
+      "reason": "評価CPAは31,429円で、平均の25,000円より高いため、削ります。下限の50%まで削っています。"
+    }
+  ],
+  "unchanged": [
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_002",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_002",
+        "campaign_id": "g_camp_002",
+        "status": "ok"
+      },
+      "budget": 10000,
+      "reason": "評価CPAは26,087円で、平均の25,000円より高いですが、より評価CPAの高い単位から先に削るため、この案では動かしません。"
+    }
+  ],
+  "key": "sample-key",
+  "confirmed": "sample-confirmed"
+}

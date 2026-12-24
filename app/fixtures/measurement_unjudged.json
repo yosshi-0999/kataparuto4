@@ -1,0 +1,244 @@
+{
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": true,
+  "purchase_count": 32,
+  "ad_purchase_count": 30,
+  "no_touch_count": 2,
+  "touch_count": 66,
+  "average_cpa": 30000.0,
+  "average_last_click_cpa": 30000.0,
+  "units": [
+    {
+      "unit": {
+        "key": "meta:adset:adset_001",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_001",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "awareness": 7,
+      "decisive": 4.0,
+      "credited": 11.0,
+      "last_click": 8,
+      "spend": 270000,
+      "missing_spend_days": 0,
+      "cpa": 24545.454545454544,
+      "last_click_cpa": 33750.0,
+      "verdict": "good",
+      "last_click_verdict": "bad",
+      "unjudged_reason": null,
+      "inversion": "undervalued",
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_001",
+          "awareness": 7,
+          "decisive": 4.0,
+          "credited": 11.0,
+          "last_click": 8
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_001",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_001",
+        "campaign_id": "g_camp_001",
+        "status": "ok"
+      },
+      "awareness": 2,
+      "decisive": 5.0,
+      "credited": 7.0,
+      "last_click": 10,
+      "spend": 270000,
+      "missing_spend_days": 0,
+      "cpa": 38571.42857142857,
+      "last_click_cpa": 27000.0,
+      "verdict": "bad",
+      "last_click_verdict": "good",
+      "unjudged_reason": null,
+      "inversion": "overvalued",
+      "ads": [
+        {
+          "source": "google",
+          "ad_id": "g_ad_001",
+          "awareness": 2,
+          "decisive": 5.0,
+          "credited": 7.0,
+          "last_click": 10
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "meta:adset:adset_005",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_005",
+        "campaign_id": "m_camp_002",
+        "status": "ok"
+      },
+      "awareness": 2,
+      "decisive": 2.5,
+      "credited": 4.5,
+      "last_click": 5,
+      "spend": null,
+      "missing_spend_days": 30,
+      "cpa": null,
+      "last_click_cpa": null,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "no_spend",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_005",
+          "awareness": 2,
+          "decisive": 2.5,
+          "credited": 4.5,
+          "last_click": 5
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "meta:unknown",
+        "platform": "meta",
+        "level": null,
+        "unit_id": null,
+        "campaign_id": "m_camp_001",
+        "status": "unit_unknown"
+      },
+      "awareness": 1.5,
+      "decisive": 1.5,
+      "credited": 3.0,
+      "last_click": 3,
+      "spend": null,
+      "missing_spend_days": 30,
+      "cpa": null,
+      "last_click_cpa": null,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "unit_unknown",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_006",
+          "awareness": 1.5,
+          "decisive": 1.5,
+          "credited": 3.0,
+          "last_click": 3
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_003",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_003",
+        "campaign_id": "g_camp_003",
+        "status": "ok"
+      },
+      "awareness": 1.5,
+      "decisive": 1.0,
+      "credited": 2.5,
+      "last_click": 2,
+      "spend": 60000,
+      "missing_spend_days": 0,
+      "cpa": 24000.0,
+      "last_click_cpa": 30000.0,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "few_purchases",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "google",
+          "ad_id": "g_ad_003",
+          "awareness": 1.5,
+          "decisive": 1.0,
+          "credited": 2.5,
+          "last_click": 2
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "other:tiktok",
+        "platform": "other",
+        "level": null,
+        "unit_id": null,
+        "campaign_id": null,
+        "status": "unsupported_platform"
+      },
+      "awareness": 1,
+      "decisive": 1.0,
+      "credited": 2.0,
+      "last_click": 2,
+      "spend": null,
+      "missing_spend_days": 30,
+      "cpa": null,
+      "last_click_cpa": null,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "unsupported_platform",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "tiktok",
+          "ad_id": "tt_ad_001",
+          "awareness": 1,
+          "decisive": 1.0,
+          "credited": 2.0,
+          "last_click": 2
+        }
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "order_id": "order_0032",
+      "purchased_at": "2026-11-30T19:15:00+09:00",
+      "touches": [
+        {
+          "at": "2026-11-25T21:02:00+09:00",
+          "source": "tiktok",
+          "ad_id": "tt_ad_001",
+          "unit_key": "other:tiktok",
+          "role": "awareness"
+        },
+        {
+          "at": "2026-11-30T19:01:00+09:00",
+          "source": "google",
+          "ad_id": "g_ad_001",
+          "unit_key": "google:campaign:g_camp_001",
+          "role": "decisive"
+        }
+      ]
+    },
+    {
+      "order_id": "order_0031",
+      "purchased_at": "2026-11-29T13:44:00+09:00",
+      "touches": [
+        {
+          "at": "2026-11-29T13:30:00+09:00",
+          "source": "instagram",
+          "ad_id": "ad_006",
+          "unit_key": "meta:unknown",
+          "role": "both"
+        }
+      ]
+    }
+  ]
+}

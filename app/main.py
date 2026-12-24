@@ -9,6 +9,7 @@
 - /admin/apply     選んだ配分の確認と適用
 - /admin/history   適用の履歴、CSV書き出し、元に戻す
 - /admin/links  テスト用の広告URLを作る
+- /admin/preview  仮のデータで画面を表示する（開発用）
 """
 import csv
 import io
@@ -50,6 +51,7 @@ from app.attribution import (
 from app.connectors import get_applier
 from app.db import get_session, init_db
 from app.models import AdBudget, ApplyItem, ApplyJob, CurrentBudget, Purchase, Touch, as_utc
+from app.preview import build_router
 from app.proposal import FLOOR_PERCENT, MIN_PURCHASES, AdInput, Proposal, propose
 from app.sample_data import count_sample, load_sample
 from app.tracking import MAX_PARAM_LEN, TrackingMiddleware, record_touch
@@ -89,6 +91,9 @@ def require_admin(credentials: Optional[HTTPBasicCredentials] = Depends(_basic))
         return
     if credentials is None or not secrets.compare_digest(credentials.password, password):
         raise HTTPException(status_code=401, headers={"WWW-Authenticate": "Basic"})
+
+
+app.include_router(build_router(templates), dependencies=[Depends(require_admin)])
 
 
 # ---- 共通の読み込み ----

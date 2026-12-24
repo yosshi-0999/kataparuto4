@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}仮のデータ{% endblock %}
+{% block content %}
+<nav>
+  <ul><li><strong>仮のデータで画面を見る（開発用）</strong></li></ul>
+  <ul><li><a href="/admin">計測結果へ</a></li></ul>
+</nav>
+<p>サーバーの計算とつなぐ前に、画面を作るための表示です。</p>
+{% for s, label in screens.items() %}
+<h2>{{ label }}</h2>
+<ul>{% for c, name in cases.items() %}<li><a href="/admin/preview/{{ s }}/{{ c }}">{{ name }}</a></li>{% endfor %}</ul>
+{% endfor %}
+{% endblock %}
