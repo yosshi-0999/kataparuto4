@@ -223,13 +223,13 @@ ul{padding-inline-start:1.2em;margin-block:0 16px}li+li{margin-top:6px}ol li+li{
 <section class="alt">
 <h2>自分のPCで動かす</h2>
 <p><span>Python 3.13とGitが必要です。Windowsではパスが長いとライブラリの読み込みに失敗するので、<code>C:\dev</code>のような短い場所に置いてください。</span></p>
-<pre>git clone https://github.com/fca2506060002-coder/katapa_demo.git
-cd katapa_demo
+<pre>git clone https://github.com/yosshi-0999/kataparuto4.git
+cd kataparuto4
 py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m uvicorn app.main:app --reload</pre>
 <p><span>起動したら <code>http://127.0.0.1:8000/admin/links</code> を開きます。見本のURLを順番に開いて「購入する」を押し、<code>/admin</code>で結果を確認してください。予算の提案は <code>/admin/proposal</code> の「見本データを入れる」を押すとすぐ試せます。</span></p>
-<p><span>コードは <code>attribution.py</code>、<code>proposal.py</code>、<code>tracking.py</code>、<code>main.py</code> の順に読むと分かりやすいです。リポジトリは <a href="https://github.com/fca2506060002-coder/katapa_demo">GitHubのkatapa_demo</a> にあります。</span></p>
+<p><span>コードは <code>attribution.py</code>、<code>proposal.py</code>、<code>tracking.py</code>、<code>main.py</code> の順に読むと分かりやすいです。リポジトリは <a href="https://github.com/yosshi-0999/kataparuto4">GitHubのkataparuto4</a> にあります。</span></p>
 </section>
 
 <script>
