@@ -1,6 +1,5 @@
 {% extends "preview/_layout.html" %}
 {% set verdicts = {"good": "良い", "bad": "悪い", "average": "平均と同じ"} %}
-{% set unjudged = {"few_purchases": "購入数が3件未満", "no_spend": "広告費が未入力", "missing_spend": "広告費の記録が足りない", "unit_unknown": "単位が不明", "unsupported_platform": "対象外の媒体"} %}
 {% set inversions = {"undervalued": "最後だけだと悪く見えるが、実際は良い", "overvalued": "最後だけだと良く見えるが、実際は悪い"} %}
 {% set roles = {"awareness": "認知", "decisive": "決め手", "both": "認知・決め手", "middle": "中間（0件）"} %}
 {% block page %}
@@ -19,7 +18,7 @@
       <td class="num"><strong>{{ r.credited|num }}</strong></td><td class="num">{{ r.last_click }}</td>
       <td class="num">{{ r.spend|yen }}{% if r.missing_spend_days %}<br><small>記録なし{{ r.missing_spend_days }}日</small>{% endif %}</td>
       <td class="num">{{ parts.cpa(r.cpa) }}</td><td class="num">{{ parts.cpa(r.last_click_cpa) }}</td>
-      <td class="text">{% if r.verdict %}{{ verdicts[r.verdict] }}{% else %}判定不可<br><small>{{ unjudged[r.unjudged_reason] }}</small>{% endif %}{% if r.inversion %}<br><small>{% if r.inversion == "undervalued" and r.last_click == 0 %}最後だけだと0件に見えるが、実際は良い{% else %}{{ inversions[r.inversion] }}{% endif %}</small>{% endif %}</td>
+      <td class="text">{% if r.verdict %}{{ verdicts[r.verdict] }}{% else %}<div class="notice"><strong>{{ r.unjudged_title }}</strong><br><small>{{ r.unjudged_help }}</small></div>{% endif %}{% if r.inversion %}<br><small>{% if r.inversion == "undervalued" and r.last_click == 0 %}最後だけだと0件に見えるが、実際は良い{% else %}{{ inversions[r.inversion] }}{% endif %}</small>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>

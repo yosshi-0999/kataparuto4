@@ -29,11 +29,14 @@
       "last_click": 4,
       "spend": 150000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 30000.0,
       "last_click_cpa": 37500.0,
       "verdict": "average",
       "last_click_verdict": "average",
       "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
       "inversion": null,
       "ads": [
         {
@@ -62,11 +65,14 @@
       "last_click": 2,
       "spend": 60000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 60000.0,
       "last_click_cpa": 30000.0,
       "verdict": null,
       "last_click_verdict": null,
       "unjudged_reason": "few_purchases",
+      "unjudged_title": "判定不可：購入がまだ1件です（3件から判定できます）",
+      "unjudged_help": "購入が増えるのを待つか、期間を長くしてください。",
       "inversion": null,
       "ads": [
         {

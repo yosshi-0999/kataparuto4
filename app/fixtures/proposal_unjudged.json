@@ -7,7 +7,7 @@
   "lookback_days": 30,
   "has_sample": true,
   "already_applied": false,
-  "total_budget": 25500,
+  "total_budget": 24500,
   "current_total": 34.0,
   "plans": [
     {
@@ -21,8 +21,8 @@
       "platforms": [
         {
           "platform": "google",
-          "before": 15000,
-          "after": 12900
+          "before": 14000,
+          "after": 11900
         },
         {
           "platform": "meta",
@@ -91,7 +91,7 @@
           "at_floor": false,
           "current_purchases": 4.5,
           "expected_purchases": 4.5,
-          "reason": "広告費が入力されていないため、判定できません。"
+          "reason": "判定不可：この期間の広告費がありません。広告費をCSVで取り込んでください。広告を出していなければ、このままで大丈夫です。"
         },
         {
           "unit": {
@@ -129,7 +129,7 @@
           "at_floor": false,
           "current_purchases": 3.0,
           "expected_purchases": 3.0,
-          "reason": "広告セットのIDがURLに付いていないため、どの予算か分からず、動かせません。"
+          "reason": "判定不可：どの広告セットの広告か分かりません。広告のURLに、キャンペーンIDと広告セットIDを付けてください。付けたあとのクリックから反映されます。"
         },
         {
           "unit": {
@@ -148,7 +148,7 @@
           "at_floor": false,
           "current_purchases": 2.5,
           "expected_purchases": 2.5,
-          "reason": "配った購入数が2.5件で、判定に必要な3件に足りないため、動かしません。"
+          "reason": "判定不可：購入がまだ2.5件です（3件から判定できます）。購入が増えるのを待つか、期間を長くしてください。"
         },
         {
           "unit": {
@@ -161,13 +161,13 @@
             "status": "ok"
           },
           "action": "keep",
-          "before": 4000,
-          "after": 4000,
+          "before": 3000,
+          "after": 3000,
           "diff": 0,
           "at_floor": false,
           "current_purchases": 2.5,
           "expected_purchases": 2.5,
-          "reason": "広告費の記録が15日分ないため、判定できません。"
+          "reason": "判定不可：広告費が3日分足りません（11/3、11/10〜11/11）。足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。"
         },
         {
           "unit": {
@@ -186,7 +186,7 @@
           "at_floor": false,
           "current_purchases": 2.0,
           "expected_purchases": 2.0,
-          "reason": "GoogleでもMetaでもない媒体のため、対象外です。"
+          "reason": "対象外：tiktokの予算は、このアプリでは変えられません。GoogleとMetaの広告だけが対象です。"
         }
       ]
     },
@@ -201,8 +201,8 @@
       "platforms": [
         {
           "platform": "google",
-          "before": 15000,
-          "after": 10500
+          "before": 14000,
+          "after": 9500
         },
         {
           "platform": "meta",
@@ -271,7 +271,7 @@
           "at_floor": false,
           "current_purchases": 4.5,
           "expected_purchases": 4.5,
-          "reason": "広告費が入力されていないため、判定できません。"
+          "reason": "判定不可：この期間の広告費がありません。広告費をCSVで取り込んでください。広告を出していなければ、このままで大丈夫です。"
         },
         {
           "unit": {
@@ -309,7 +309,7 @@
           "at_floor": false,
           "current_purchases": 3.0,
           "expected_purchases": 3.0,
-          "reason": "広告セットのIDがURLに付いていないため、どの予算か分からず、動かせません。"
+          "reason": "判定不可：どの広告セットの広告か分かりません。広告のURLに、キャンペーンIDと広告セットIDを付けてください。付けたあとのクリックから反映されます。"
         },
         {
           "unit": {
@@ -328,7 +328,7 @@
           "at_floor": false,
           "current_purchases": 2.5,
           "expected_purchases": 2.5,
-          "reason": "配った購入数が2.5件で、判定に必要な3件に足りないため、動かしません。"
+          "reason": "判定不可：購入がまだ2.5件です（3件から判定できます）。購入が増えるのを待つか、期間を長くしてください。"
         },
         {
           "unit": {
@@ -341,13 +341,13 @@
             "status": "ok"
           },
           "action": "keep",
-          "before": 4000,
-          "after": 4000,
+          "before": 3000,
+          "after": 3000,
           "diff": 0,
           "at_floor": false,
           "current_purchases": 2.5,
           "expected_purchases": 2.5,
-          "reason": "広告費の記録が15日分ないため、判定できません。"
+          "reason": "判定不可：広告費が3日分足りません（11/3、11/10〜11/11）。足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。"
         },
         {
           "unit": {
@@ -366,7 +366,7 @@
           "at_floor": false,
           "current_purchases": 2.0,
           "expected_purchases": 2.0,
-          "reason": "GoogleでもMetaでもない媒体のため、対象外です。"
+          "reason": "対象外：tiktokの予算は、このアプリでは変えられません。GoogleとMetaの広告だけが対象です。"
         }
       ]
     },
@@ -381,8 +381,8 @@
       "platforms": [
         {
           "platform": "google",
-          "before": 15000,
-          "after": 10500
+          "before": 14000,
+          "after": 9500
         },
         {
           "platform": "meta",
@@ -451,7 +451,7 @@
           "at_floor": false,
           "current_purchases": 4.5,
           "expected_purchases": 4.5,
-          "reason": "広告費が入力されていないため、判定できません。"
+          "reason": "判定不可：この期間の広告費がありません。広告費をCSVで取り込んでください。広告を出していなければ、このままで大丈夫です。"
         },
         {
           "unit": {
@@ -489,7 +489,7 @@
           "at_floor": false,
           "current_purchases": 3.0,
           "expected_purchases": 3.0,
-          "reason": "広告セットのIDがURLに付いていないため、どの予算か分からず、動かせません。"
+          "reason": "判定不可：どの広告セットの広告か分かりません。広告のURLに、キャンペーンIDと広告セットIDを付けてください。付けたあとのクリックから反映されます。"
         },
         {
           "unit": {
@@ -508,7 +508,7 @@
           "at_floor": false,
           "current_purchases": 2.5,
           "expected_purchases": 2.5,
-          "reason": "配った購入数が2.5件で、判定に必要な3件に足りないため、動かしません。"
+          "reason": "判定不可：購入がまだ2.5件です（3件から判定できます）。購入が増えるのを待つか、期間を長くしてください。"
         },
         {
           "unit": {
@@ -521,13 +521,13 @@
             "status": "ok"
           },
           "action": "keep",
-          "before": 4000,
-          "after": 4000,
+          "before": 3000,
+          "after": 3000,
           "diff": 0,
           "at_floor": false,
           "current_purchases": 2.5,
           "expected_purchases": 2.5,
-          "reason": "広告費の記録が15日分ないため、判定できません。"
+          "reason": "判定不可：広告費が3日分足りません（11/3、11/10〜11/11）。足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。"
         },
         {
           "unit": {
@@ -546,7 +546,7 @@
           "at_floor": false,
           "current_purchases": 2.0,
           "expected_purchases": 2.0,
-          "reason": "GoogleでもMetaでもない媒体のため、対象外です。"
+          "reason": "対象外：tiktokの予算は、このアプリでは変えられません。GoogleとMetaの広告だけが対象です。"
         }
       ]
     }

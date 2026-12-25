@@ -29,11 +29,14 @@
       "last_click": 8,
       "spend": 225000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 25000.0,
       "last_click_cpa": 28125.0,
       "verdict": "good",
       "last_click_verdict": "good",
       "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
       "inversion": null,
       "ads": [
         {
@@ -62,11 +65,14 @@
       "last_click": 10,
       "spend": 270000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 38571.42857142857,
       "last_click_cpa": 27000.0,
       "verdict": "bad",
       "last_click_verdict": "good",
       "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
       "inversion": "overvalued",
       "ads": [
         {
@@ -95,11 +101,20 @@
       "last_click": 5,
       "spend": null,
       "missing_spend_days": 30,
+      "missing_spend_periods": [
+        {
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "days": 30
+        }
+      ],
       "cpa": null,
       "last_click_cpa": null,
       "verdict": null,
       "last_click_verdict": null,
       "unjudged_reason": "no_spend",
+      "unjudged_title": "判定不可：この期間の広告費がありません",
+      "unjudged_help": "広告費をCSVで取り込んでください。広告を出していなければ、このままで大丈夫です。",
       "inversion": null,
       "ads": [
         {
@@ -128,11 +143,14 @@
       "last_click": 0,
       "spend": 90000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 25714.285714285714,
       "last_click_cpa": null,
       "verdict": "good",
       "last_click_verdict": null,
       "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
       "inversion": "undervalued",
       "ads": [
         {
@@ -161,11 +179,20 @@
       "last_click": 3,
       "spend": null,
       "missing_spend_days": 30,
+      "missing_spend_periods": [
+        {
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "days": 30
+        }
+      ],
       "cpa": null,
       "last_click_cpa": null,
       "verdict": null,
       "last_click_verdict": null,
       "unjudged_reason": "unit_unknown",
+      "unjudged_title": "判定不可：どの広告セットの広告か分かりません",
+      "unjudged_help": "広告のURLに、キャンペーンIDと広告セットIDを付けてください。付けたあとのクリックから反映されます。",
       "inversion": null,
       "ads": [
         {
@@ -194,11 +221,14 @@
       "last_click": 2,
       "spend": 60000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 24000.0,
       "last_click_cpa": 30000.0,
       "verdict": null,
       "last_click_verdict": null,
       "unjudged_reason": "few_purchases",
+      "unjudged_title": "判定不可：購入がまだ2.5件です（3件から判定できます）",
+      "unjudged_help": "購入が増えるのを待つか、期間を長くしてください。",
       "inversion": null,
       "ads": [
         {
@@ -225,13 +255,27 @@
       "decisive": 2.0,
       "credited": 2.5,
       "last_click": 4,
-      "spend": 60000,
-      "missing_spend_days": 15,
+      "spend": 81000,
+      "missing_spend_days": 3,
+      "missing_spend_periods": [
+        {
+          "start": "2026-11-03",
+          "end": "2026-11-03",
+          "days": 1
+        },
+        {
+          "start": "2026-11-10",
+          "end": "2026-11-11",
+          "days": 2
+        }
+      ],
       "cpa": null,
       "last_click_cpa": null,
       "verdict": null,
       "last_click_verdict": null,
       "unjudged_reason": "missing_spend",
+      "unjudged_title": "判定不可：広告費が3日分足りません（11/3、11/10〜11/11）",
+      "unjudged_help": "足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。",
       "inversion": null,
       "ads": [
         {
@@ -260,11 +304,20 @@
       "last_click": 2,
       "spend": null,
       "missing_spend_days": 30,
+      "missing_spend_periods": [
+        {
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "days": 30
+        }
+      ],
       "cpa": null,
       "last_click_cpa": null,
       "verdict": null,
       "last_click_verdict": null,
       "unjudged_reason": "unsupported_platform",
+      "unjudged_title": "対象外：tiktokの予算は、このアプリでは変えられません",
+      "unjudged_help": "GoogleとMetaの広告だけが対象です。",
       "inversion": null,
       "ads": [
         {

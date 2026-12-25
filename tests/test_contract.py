@@ -92,6 +92,10 @@ def change(data, path, value):
         ("measurement", "normal", ["units", 0, "credited"], 1.0),
         ("measurement", "normal", ["units", 0, "cpa"], 1.0),
         ("measurement", "normal", ["units", 0, "missing_spend_days"], 1),
+        ("measurement", "unjudged", ["units", 2, "missing_spend_periods"], []),
+        ("measurement", "unjudged", ["units", 2, "unjudged_title"], None),
+        ("measurement", "unjudged", ["units", 2, "unjudged_help"], "別の文"),
+        ("measurement", "unjudged", ["period"], {"start": "2026-11-05", "end": "2026-11-30", "days": 26}),
         ("measurement", "normal", ["units", 0, "inversion"], None),
         ("measurement", "normal", ["units", 0, "unit", "unit_id"], None),
         ("measurement", "normal", ["units", 0, "unit", "level"], "campaign"),
@@ -146,6 +150,7 @@ def test_proposal_lists_the_measured_units(case):
         for u, r in zip(measured, p.rows):
             if u.verdict is None:
                 assert r.diff == 0
+                assert r.reason == f"{u.unjudged_title}。{u.unjudged_help}"
             else:  # 理由の文の数字が、計測の数字と一致する
                 assert f"{u.cpa:,.0f}円" in r.reason
             if r.action == "up":

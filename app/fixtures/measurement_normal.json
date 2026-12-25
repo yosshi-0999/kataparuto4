@@ -29,11 +29,14 @@
       "last_click": 3,
       "spend": 360000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 18000.0,
       "last_click_cpa": 120000.0,
       "verdict": "good",
       "last_click_verdict": "bad",
       "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
       "inversion": "undervalued",
       "ads": [
         {
@@ -70,11 +73,14 @@
       "last_click": 30,
       "spend": 510000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 28333.333333333332,
       "last_click_cpa": 17000.0,
       "verdict": "bad",
       "last_click_verdict": "good",
       "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
       "inversion": "overvalued",
       "ads": [
         {
@@ -103,11 +109,14 @@
       "last_click": 15,
       "spend": 300000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 26086.956521739132,
       "last_click_cpa": 20000.0,
       "verdict": "bad",
       "last_click_verdict": "good",
       "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
       "inversion": "overvalued",
       "ads": [
         {
@@ -136,11 +145,14 @@
       "last_click": 12,
       "spend": 330000,
       "missing_spend_days": 0,
+      "missing_spend_periods": [],
       "cpa": 31428.571428571428,
       "last_click_cpa": 27500.0,
       "verdict": "bad",
       "last_click_verdict": "bad",
       "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
       "inversion": null,
       "ads": [
         {

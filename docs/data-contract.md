@@ -26,7 +26,7 @@
 | 丸め | サーバーは丸めずに渡し、画面で丸めて表示する（予算と広告費は、もともと整数） |
 | 並び順 | 配分案は梅、竹、松の順に渡し、画面では松、竹、梅の順に並べる |
 | 広告費の0円 | 配信していない日は、0円と記録する。記録がない日は「欠けている」とみなす |
-| コードと文 | 種類を表す値は英語のコードで渡し、画面で日本語にする。理由（`reason`）だけは、サーバーが日本語の文で渡す |
+| コードと文 | 種類を表す値は英語のコードで渡し、画面で日本語にする。理由の文（`reason`、`unjudged_title`、`unjudged_help`）だけは、サーバーが日本語で渡す |
 
 期間とルックバックは、どの画面でも同じURLの指定で受け渡します：`?start=2026-11-01&end=2026-11-30&lookback=30`
 
@@ -103,11 +103,14 @@
 | `last_click` | 整数 | 最後の広告だけで数えた購入数 |
 | `spend` | 整数 / `null` | 期間の広告費。1日も記録がなければ `null` |
 | `missing_spend_days` | 整数 | 期間のうち、広告費の記録がない日数 |
+| `missing_spend_periods` | `Period` の一覧 | 広告費の記録がない日。続いた日は1つにまとめ、古い順に並べる。なければ `[]` |
 | `cpa` | 小数 / `null` | 評価CPA |
 | `last_click_cpa` | 小数 / `null` | 最後だけのCPA。`null` なら画面では「計算できない」 |
 | `verdict` | `good` / `bad` / `average` / `null` | 評価CPAでの判定。平均より安ければ `good`。判定できなければ `null` |
 | `last_click_verdict` | `good` / `bad` / `average` / `null` | 最後だけのCPAでの判定。`verdict` か `last_click_cpa` が `null` なら `null` |
 | `unjudged_reason` | `unsupported_platform` / `unit_unknown` / `no_spend` / `missing_spend` / `few_purchases` / `null` | `verdict` が `null` の理由。判定できたら `null` |
+| `unjudged_title` | 文字列 / `null` | 何が足りないか。太字で出す。判定できたら `null` |
+| `unjudged_help` | 文字列 / `null` | どうすれば直るか。小さく出す。判定できたら `null` |
 | `inversion` | `undervalued` / `overvalued` / `null` | 2つの判定が逆になっているか |
 | `ads` | `AdBreakdown` の一覧 | 中に入っている広告の内訳。合計は単位の件数と一致する |
 
@@ -120,6 +123,12 @@
 | `few_purchases` | 配った購入数が3件未満（仮） |
 
 2つ以上当てはまるときは、上の行のものを入れます。
+
+文は `app/unjudged.py` の `explain` で作ります。故障ではないので、赤ではなく黄色の注意として出します。
+提案と適用の確認の `reason` にも、同じ文を「`unjudged_title`。`unjudged_help`」とつなげて入れます。
+
+例：**判定不可：広告費が3日分足りません（11/3、11/10〜11/11）**
+足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。
 
 | `inversion` | 意味 |
 |---|---|

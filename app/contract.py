@@ -11,6 +11,8 @@ from typing import Literal, Optional
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
 
+from .unjudged import explain
+
 Platform = Literal["google", "meta", "other"]
 Verdict = Literal["good", "bad", "average"]
 
@@ -86,6 +88,7 @@ class UnitResult(Shape):
     last_click: int
     spend: Optional[int]
     missing_spend_days: int
+    missing_spend_periods: list[Period]
     cpa: Optional[float]
     last_click_cpa: Optional[float]
     verdict: Optional[Verdict]
@@ -93,6 +96,8 @@ class UnitResult(Shape):
     unjudged_reason: Optional[
         Literal["unsupported_platform", "unit_unknown", "no_spend", "missing_spend", "few_purchases"]
     ]
+    unjudged_title: Optional[str]
+    unjudged_help: Optional[str]
     inversion: Optional[Literal["undervalued", "overvalued"]]
     ads: list[AdBreakdown]
 
@@ -103,7 +108,20 @@ class UnitResult(Shape):
             inversion = "undervalued"
         elif self.verdict == "bad" and self.last_click_verdict == "good":
             inversion = "overvalued"
+        missing = [(p.start, p.end) for p in self.missing_spend_periods]
+        text = (None, None)
+        if self.unjudged_reason:
+            text = explain(self.unjudged_reason, self.unit.platform, self.unit.name, self.credited, missing)
         return [
+            (
+                sum(p.days for p in self.missing_spend_periods) == self.missing_spend_days,
+                "missing_spend_periodsの日数がmissing_spend_daysに合わない",
+            ),
+            (
+                all((b[0] - a[1]).days > 1 for a, b in zip(missing, missing[1:])),
+                "missing_spend_periodsは古い順に、続いた日を1つにまとめて入れる",
+            ),
+            ((self.unjudged_title, self.unjudged_help) == text, "判定できない理由の文が、理由に合わない"),
             (self.credited == self.awareness + self.decisive, "creditedが認知と決め手の合計に合わない"),
             *(
                 (sum(getattr(a, f) for a in self.ads) == getattr(self, f), f"{f}が広告の内訳の合計に合わない")
@@ -156,6 +174,18 @@ class MeasurementPage(Shape):
             (self.purchase_count == self.ad_purchase_count + self.no_touch_count, "購入数の内訳が合わない"),
             (sum(u.credited for u in self.units) == self.ad_purchase_count, "creditedの合計が広告経由の購入数に合わない"),
             (sum(u.last_click for u in self.units) == self.ad_purchase_count, "last_clickの合計が広告経由の購入数に合わない"),
+            (
+                all(
+                    self.period.start <= p.start and p.end <= self.period.end
+                    for u in self.units
+                    for p in u.missing_spend_periods
+                ),
+                "広告費の記録がない日が、集計した期間の外にある",
+            ),
+            (
+                all((u.spend is None) == (u.missing_spend_days == self.period.days) for u in self.units),
+                "spendは、期間の全部の日に記録がないときだけnullにする",
+            ),
         ]
 
 
