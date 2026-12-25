@@ -1,0 +1,555 @@
+{
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": true,
+  "already_applied": false,
+  "total_budget": 24500,
+  "current_total": 34.0,
+  "plans": [
+    {
+      "name": "梅",
+      "target_percent": 20,
+      "actual_percent": 20.0,
+      "capped": false,
+      "same_as": null,
+      "moved": 2100,
+      "expected_total": 34.86666666666667,
+      "platforms": [
+        {
+          "platform": "google",
+          "before": 14000,
+          "after": 11900
+        },
+        {
+          "platform": "meta",
+          "before": 10500,
+          "after": 12600
+        }
+      ],
+      "transfer": {
+        "from_platform": "google",
+        "to_platform": "meta",
+        "amount": 2100
+      },
+      "rows": [
+        {
+          "unit": {
+            "key": "meta:adset:adset_001",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_001",
+            "name": "ブランド動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 7500,
+          "after": 9000,
+          "diff": 1500,
+          "at_floor": false,
+          "current_purchases": 9.0,
+          "expected_purchases": 10.8,
+          "reason": "評価CPAは25,000円で、平均の30,000円より安いため、増やします。認知で5件貢献しています。最後の広告だけで数えると8件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_001",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_001",
+            "name": "指名検索",
+            "campaign_id": "g_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 9000,
+          "after": 6900,
+          "diff": -2100,
+          "at_floor": false,
+          "current_purchases": 7.0,
+          "expected_purchases": 5.366666666666666,
+          "reason": "評価CPAは38,571円で、平均の30,000円より高いため、削ります。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_005",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_005",
+            "name": null,
+            "campaign_id": "m_camp_002",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 4.5,
+          "expected_purchases": 4.5,
+          "reason": "判定不可：この期間の広告費がありません。広告費をCSVで取り込んでください。広告を出していなければ、このままで大丈夫です。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_003",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_003",
+            "name": "認知動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 3000,
+          "after": 3600,
+          "diff": 600,
+          "at_floor": false,
+          "current_purchases": 3.5,
+          "expected_purchases": 4.2,
+          "reason": "評価CPAは25,714円で、平均の30,000円より安いため、増やします。認知で3.5件貢献しています。最後の広告だけで数えると0件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "meta:unknown",
+            "platform": "meta",
+            "level": null,
+            "unit_id": null,
+            "name": null,
+            "campaign_id": "m_camp_001",
+            "status": "unit_unknown"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 3.0,
+          "expected_purchases": 3.0,
+          "reason": "判定不可：どの広告セットの広告か分かりません。広告のURLに、キャンペーンIDと広告セットIDを付けてください。付けたあとのクリックから反映されます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_003",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_003",
+            "name": "新商品",
+            "campaign_id": "g_camp_003",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 2000,
+          "after": 2000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "判定不可：購入がまだ2.5件です（3件から判定できます）。購入が増えるのを待つか、期間を長くしてください。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_004",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_004",
+            "name": "動画広告",
+            "campaign_id": "g_camp_004",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 3000,
+          "after": 3000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "判定不可：広告費が3日分足りません（11/3、11/10〜11/11）。足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。"
+        },
+        {
+          "unit": {
+            "key": "other:tiktok",
+            "platform": "other",
+            "level": null,
+            "unit_id": null,
+            "name": "tiktok",
+            "campaign_id": null,
+            "status": "unsupported_platform"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.0,
+          "expected_purchases": 2.0,
+          "reason": "対象外：tiktokの予算は、このアプリでは変えられません。GoogleとMetaの広告だけが対象です。"
+        }
+      ]
+    },
+    {
+      "name": "竹",
+      "target_percent": 50,
+      "actual_percent": 42.857142857142854,
+      "capped": true,
+      "same_as": null,
+      "moved": 4500,
+      "expected_total": 35.85713333333334,
+      "platforms": [
+        {
+          "platform": "google",
+          "before": 14000,
+          "after": 9500
+        },
+        {
+          "platform": "meta",
+          "before": 10500,
+          "after": 15000
+        }
+      ],
+      "transfer": {
+        "from_platform": "google",
+        "to_platform": "meta",
+        "amount": 4500
+      },
+      "rows": [
+        {
+          "unit": {
+            "key": "meta:adset:adset_001",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_001",
+            "name": "ブランド動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 7500,
+          "after": 10714,
+          "diff": 3214,
+          "at_floor": false,
+          "current_purchases": 9.0,
+          "expected_purchases": 12.8568,
+          "reason": "評価CPAは25,000円で、平均の30,000円より安いため、増やします。認知で5件貢献しています。最後の広告だけで数えると8件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_001",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_001",
+            "name": "指名検索",
+            "campaign_id": "g_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 9000,
+          "after": 4500,
+          "diff": -4500,
+          "at_floor": true,
+          "current_purchases": 7.0,
+          "expected_purchases": 3.5,
+          "reason": "評価CPAは38,571円で、平均の30,000円より高いため、削ります。下限の50%まで削っています。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_005",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_005",
+            "name": null,
+            "campaign_id": "m_camp_002",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 4.5,
+          "expected_purchases": 4.5,
+          "reason": "判定不可：この期間の広告費がありません。広告費をCSVで取り込んでください。広告を出していなければ、このままで大丈夫です。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_003",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_003",
+            "name": "認知動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 3000,
+          "after": 4286,
+          "diff": 1286,
+          "at_floor": false,
+          "current_purchases": 3.5,
+          "expected_purchases": 5.000333333333334,
+          "reason": "評価CPAは25,714円で、平均の30,000円より安いため、増やします。認知で3.5件貢献しています。最後の広告だけで数えると0件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "meta:unknown",
+            "platform": "meta",
+            "level": null,
+            "unit_id": null,
+            "name": null,
+            "campaign_id": "m_camp_001",
+            "status": "unit_unknown"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 3.0,
+          "expected_purchases": 3.0,
+          "reason": "判定不可：どの広告セットの広告か分かりません。広告のURLに、キャンペーンIDと広告セットIDを付けてください。付けたあとのクリックから反映されます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_003",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_003",
+            "name": "新商品",
+            "campaign_id": "g_camp_003",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 2000,
+          "after": 2000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "判定不可：購入がまだ2.5件です（3件から判定できます）。購入が増えるのを待つか、期間を長くしてください。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_004",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_004",
+            "name": "動画広告",
+            "campaign_id": "g_camp_004",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 3000,
+          "after": 3000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "判定不可：広告費が3日分足りません（11/3、11/10〜11/11）。足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。"
+        },
+        {
+          "unit": {
+            "key": "other:tiktok",
+            "platform": "other",
+            "level": null,
+            "unit_id": null,
+            "name": "tiktok",
+            "campaign_id": null,
+            "status": "unsupported_platform"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.0,
+          "expected_purchases": 2.0,
+          "reason": "対象外：tiktokの予算は、このアプリでは変えられません。GoogleとMetaの広告だけが対象です。"
+        }
+      ]
+    },
+    {
+      "name": "松",
+      "target_percent": 100,
+      "actual_percent": 42.857142857142854,
+      "capped": true,
+      "same_as": "竹",
+      "moved": 4500,
+      "expected_total": 35.85713333333334,
+      "platforms": [
+        {
+          "platform": "google",
+          "before": 14000,
+          "after": 9500
+        },
+        {
+          "platform": "meta",
+          "before": 10500,
+          "after": 15000
+        }
+      ],
+      "transfer": {
+        "from_platform": "google",
+        "to_platform": "meta",
+        "amount": 4500
+      },
+      "rows": [
+        {
+          "unit": {
+            "key": "meta:adset:adset_001",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_001",
+            "name": "ブランド動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 7500,
+          "after": 10714,
+          "diff": 3214,
+          "at_floor": false,
+          "current_purchases": 9.0,
+          "expected_purchases": 12.8568,
+          "reason": "評価CPAは25,000円で、平均の30,000円より安いため、増やします。認知で5件貢献しています。最後の広告だけで数えると8件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_001",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_001",
+            "name": "指名検索",
+            "campaign_id": "g_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 9000,
+          "after": 4500,
+          "diff": -4500,
+          "at_floor": true,
+          "current_purchases": 7.0,
+          "expected_purchases": 3.5,
+          "reason": "評価CPAは38,571円で、平均の30,000円より高いため、削ります。下限の50%まで削っています。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_005",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_005",
+            "name": null,
+            "campaign_id": "m_camp_002",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 4.5,
+          "expected_purchases": 4.5,
+          "reason": "判定不可：この期間の広告費がありません。広告費をCSVで取り込んでください。広告を出していなければ、このままで大丈夫です。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_003",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_003",
+            "name": "認知動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 3000,
+          "after": 4286,
+          "diff": 1286,
+          "at_floor": false,
+          "current_purchases": 3.5,
+          "expected_purchases": 5.000333333333334,
+          "reason": "評価CPAは25,714円で、平均の30,000円より安いため、増やします。認知で3.5件貢献しています。最後の広告だけで数えると0件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "meta:unknown",
+            "platform": "meta",
+            "level": null,
+            "unit_id": null,
+            "name": null,
+            "campaign_id": "m_camp_001",
+            "status": "unit_unknown"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 3.0,
+          "expected_purchases": 3.0,
+          "reason": "判定不可：どの広告セットの広告か分かりません。広告のURLに、キャンペーンIDと広告セットIDを付けてください。付けたあとのクリックから反映されます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_003",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_003",
+            "name": "新商品",
+            "campaign_id": "g_camp_003",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 2000,
+          "after": 2000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "判定不可：購入がまだ2.5件です（3件から判定できます）。購入が増えるのを待つか、期間を長くしてください。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_004",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_004",
+            "name": "動画広告",
+            "campaign_id": "g_camp_004",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 3000,
+          "after": 3000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "判定不可：広告費が3日分足りません（11/3、11/10〜11/11）。足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。"
+        },
+        {
+          "unit": {
+            "key": "other:tiktok",
+            "platform": "other",
+            "level": null,
+            "unit_id": null,
+            "name": "tiktok",
+            "campaign_id": null,
+            "status": "unsupported_platform"
+          },
+          "action": "keep",
+          "before": null,
+          "after": null,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.0,
+          "expected_purchases": 2.0,
+          "reason": "対象外：tiktokの予算は、このアプリでは変えられません。GoogleとMetaの広告だけが対象です。"
+        }
+      ]
+    }
+  ],
+  "no_plan_reason": null
+}

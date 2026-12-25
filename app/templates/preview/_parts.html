@@ -1,0 +1,15 @@
+{% set platforms = {"google": "Google", "meta": "Meta", "other": "その他"} %}
+{% set levels = {"campaign": "キャンペーン", "adset": "広告セット"} %}
+
+{% macro unit(u) -%}
+{% if u.status == "ok" %}<strong>{{ u.name or u.unit_id }}</strong><br><small>{{ platforms[u.platform] }}・{{ levels[u.level] }}{% if u.name %}<br>{{ u.unit_id }}{% endif %}</small>
+{%- elif u.status == "unit_unknown" %}<strong>単位が不明</strong><br><small>{{ platforms[u.platform] }}</small>
+{%- else %}<strong>対象外の媒体</strong><br><small>{{ u.name }}</small>{% endif %}
+{%- endmacro %}
+
+{% macro transfer(t) -%}
+{% if t %}{{ platforms[t.from_platform] }}から{{ platforms[t.to_platform] }}へ1日{{ t.amount|yen }}{% else %}媒体間の移動なし{% endif %}
+{%- endmacro %}
+
+{% macro diff(v) %}{{ "＋" if v > 0 }}{{ v|yen }}{% endmacro %}
+{% macro cpa(v) %}{{ v|yen if v is not none else "計算できない" }}{% endmacro %}

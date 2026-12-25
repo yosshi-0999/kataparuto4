@@ -120,6 +120,7 @@ uvicorn app.main:app --reload
 | `/admin/apply` | 選んだ配分の変更前と変更後を確認し、名前を入れて適用 |
 | `/admin/history` | いつ・誰が・どの配分を適用したかの履歴、変更一覧のCSV、元に戻す |
 | `/admin/links` | テスト用URLと、Meta広告のURLパラメータ設定例 |
+| `/admin/preview` | 仮のデータで計測、提案、適用の確認の画面を表示する（開発用。DBは使わない） |
 | `/admin/export.csv` | 要件の取り込み形式（購入ID、接触日時、媒体、広告ID）に、キャンペーンIDと広告セットIDを足して書き出し |
 | `POST /api/touch` | 計測API（あとで他社サイトにJavaScriptタグを入れるとき用） |
 
@@ -174,6 +175,9 @@ app/
 ├ proposal.py     松竹梅の予算配分の計算（DBに依存しない純粋な関数）
 ├ applying.py     適用、履歴、元に戻す処理
 ├ connectors/     予算の適用先（今はCSV版だけ。Adasi.ai版をここに足す）
+├ contract.py     画面に渡すデータの形（説明は docs/data-contract.md）
+├ preview.py      仮のデータで画面を表示する（開発用）
+├ fixtures/       仮のデータ
 ├ sample_data.py  提案を試すための見本データ（架空）
 ├ models.py       Touch（接触）、Purchase（購入）、AdBudget（広告費）、CurrentBudget（今の予算）、ApplyJob・ApplyItem（適用の履歴）のテーブル
 ├ db.py           DB接続（DATABASE_URL で切り替え）

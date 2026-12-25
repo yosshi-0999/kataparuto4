@@ -1,0 +1,236 @@
+{
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": true,
+  "purchase_count": 64,
+  "ad_purchase_count": 60,
+  "no_touch_count": 4,
+  "touch_count": 143,
+  "average_cpa": 25000.0,
+  "average_last_click_cpa": 25000.0,
+  "units": [
+    {
+      "unit": {
+        "key": "meta:adset:adset_001",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_001",
+        "name": "ブランド動画",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "awareness": 18.5,
+      "decisive": 1.5,
+      "credited": 20.0,
+      "last_click": 3,
+      "spend": 360000,
+      "missing_spend_days": 0,
+      "missing_spend_periods": [],
+      "cpa": 18000.0,
+      "last_click_cpa": 120000.0,
+      "verdict": "good",
+      "last_click_verdict": "bad",
+      "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
+      "inversion": "undervalued",
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_001",
+          "awareness": 12.5,
+          "decisive": 1.0,
+          "credited": 13.5,
+          "last_click": 2
+        },
+        {
+          "source": "facebook",
+          "ad_id": "ad_004",
+          "awareness": 6,
+          "decisive": 0.5,
+          "credited": 6.5,
+          "last_click": 1
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_001",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_001",
+        "name": "指名検索",
+        "campaign_id": "g_camp_001",
+        "status": "ok"
+      },
+      "awareness": 3,
+      "decisive": 15.0,
+      "credited": 18.0,
+      "last_click": 30,
+      "spend": 510000,
+      "missing_spend_days": 0,
+      "missing_spend_periods": [],
+      "cpa": 28333.333333333332,
+      "last_click_cpa": 17000.0,
+      "verdict": "bad",
+      "last_click_verdict": "good",
+      "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
+      "inversion": "overvalued",
+      "ads": [
+        {
+          "source": "google",
+          "ad_id": "g_ad_001",
+          "awareness": 3,
+          "decisive": 15.0,
+          "credited": 18.0,
+          "last_click": 30
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_002",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_002",
+        "name": null,
+        "campaign_id": "g_camp_002",
+        "status": "ok"
+      },
+      "awareness": 4,
+      "decisive": 7.5,
+      "credited": 11.5,
+      "last_click": 15,
+      "spend": 300000,
+      "missing_spend_days": 0,
+      "missing_spend_periods": [],
+      "cpa": 26086.956521739132,
+      "last_click_cpa": 20000.0,
+      "verdict": "bad",
+      "last_click_verdict": "good",
+      "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
+      "inversion": "overvalued",
+      "ads": [
+        {
+          "source": "youtube",
+          "ad_id": "g_ad_002",
+          "awareness": 4,
+          "decisive": 7.5,
+          "credited": 11.5,
+          "last_click": 15
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "meta:adset:adset_002",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_002",
+        "name": "商品紹介",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "awareness": 4.5,
+      "decisive": 6.0,
+      "credited": 10.5,
+      "last_click": 12,
+      "spend": 330000,
+      "missing_spend_days": 0,
+      "missing_spend_periods": [],
+      "cpa": 31428.571428571428,
+      "last_click_cpa": 27500.0,
+      "verdict": "bad",
+      "last_click_verdict": "bad",
+      "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
+      "inversion": null,
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_002",
+          "awareness": 4.5,
+          "decisive": 6.0,
+          "credited": 10.5,
+          "last_click": 12
+        }
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "order_id": "order_0064",
+      "purchased_at": "2026-11-30T21:10:00+09:00",
+      "touches": [
+        {
+          "at": "2026-11-22T12:30:00+09:00",
+          "source": "instagram",
+          "ad_id": "ad_001",
+          "unit_key": "meta:adset:adset_001",
+          "role": "awareness"
+        },
+        {
+          "at": "2026-11-27T08:05:00+09:00",
+          "source": "instagram",
+          "ad_id": "ad_002",
+          "unit_key": "meta:adset:adset_002",
+          "role": "middle"
+        },
+        {
+          "at": "2026-11-30T20:55:00+09:00",
+          "source": "google",
+          "ad_id": "g_ad_001",
+          "unit_key": "google:campaign:g_camp_001",
+          "role": "decisive"
+        }
+      ]
+    },
+    {
+      "order_id": "order_0063",
+      "purchased_at": "2026-11-30T18:42:00+09:00",
+      "touches": [
+        {
+          "at": "2026-11-30T18:20:00+09:00",
+          "source": "youtube",
+          "ad_id": "g_ad_002",
+          "unit_key": "google:campaign:g_camp_002",
+          "role": "both"
+        }
+      ]
+    },
+    {
+      "order_id": "order_0062",
+      "purchased_at": "2026-11-29T10:03:00+09:00",
+      "touches": [
+        {
+          "at": "2026-11-18T22:41:00+09:00",
+          "source": "google",
+          "ad_id": "g_ad_001",
+          "unit_key": "google:campaign:g_camp_001",
+          "role": "awareness"
+        },
+        {
+          "at": "2026-11-29T09:58:00+09:00",
+          "source": "instagram",
+          "ad_id": "ad_002",
+          "unit_key": "meta:adset:adset_002",
+          "role": "decisive"
+        }
+      ]
+    },
+    {
+      "order_id": "order_0061",
+      "purchased_at": "2026-11-28T15:27:00+09:00",
+      "touches": []
+    }
+  ]
+}

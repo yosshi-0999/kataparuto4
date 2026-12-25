@@ -1,0 +1,81 @@
+{
+  "mode": "revert",
+  "revert_job_id": 7,
+  "plan_name": "松",
+  "period": null,
+  "lookback_days": null,
+  "has_sample": true,
+  "already_applied": true,
+  "updates_platform": false,
+  "total_before": 50000,
+  "total_after": 50000,
+  "transfer": {
+    "from_platform": "meta",
+    "to_platform": "google",
+    "amount": 6500
+  },
+  "changes": [
+    {
+      "unit": {
+        "key": "meta:adset:adset_001",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_001",
+        "name": "ブランド動画",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "before": 24000,
+      "after": 12000,
+      "diff": -12000,
+      "reason": "適用する前の予算に戻します。"
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_001",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_001",
+        "name": "指名検索",
+        "campaign_id": "g_camp_001",
+        "status": "ok"
+      },
+      "before": 10500,
+      "after": 17000,
+      "diff": 6500,
+      "reason": "適用する前の予算に戻します。"
+    },
+    {
+      "unit": {
+        "key": "meta:adset:adset_002",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_002",
+        "name": "商品紹介",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "before": 5500,
+      "after": 11000,
+      "diff": 5500,
+      "reason": "適用する前の予算に戻します。"
+    }
+  ],
+  "unchanged": [
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_002",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_002",
+        "name": null,
+        "campaign_id": "g_camp_002",
+        "status": "ok"
+      },
+      "budget": 10000,
+      "reason": "この適用では変えていないため、動かしません。"
+    }
+  ],
+  "key": "sample-key",
+  "confirmed": "sample-confirmed"
+}

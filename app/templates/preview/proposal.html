@@ -1,0 +1,38 @@
+{% extends "preview/_layout.html" %}
+{% set no_plan = {"no_data": "この期間に、広告の記録がありません。", "not_comparable": "評価CPAに差があり、比べられる単位が2つ以上必要です。"} %}
+{% set actions = {"up": "増やす", "down": "削る", "keep": "動かさない"} %}
+{% block page %}
+{% if page.plans %}
+<p>総予算は1日あたり <strong>{{ page.total_budget|yen }}</strong> のまま変えません。今の予算での購入数は {{ "%.1f"|format(page.current_total) }} 件です。</p>
+{% if page.already_applied %}<p><mark>前に適用した配分が、今の予算になっています。</mark></p>{% endif %}
+{% for p in page.plans|reverse %}
+<article>
+  <header>
+    <h3>{{ p.name }}：良い単位を＋{{ p.target_percent }}%</h3>
+    {% if p.capped %}<div>削れる額が足りないため、＋{{ "%.1f"|format(p.actual_percent) }}%に下げました。</div>{% endif %}
+    {% if p.same_as %}<div>{{ p.same_as }}と同じ配分です。</div>{% endif %}
+  </header>
+  <p>動かす額 1日あたり <strong>{{ p.moved|yen }}</strong> ／ {{ parts.transfer(p.transfer) }} ／ 見込みの購入数 {{ "%.1f"|format(p.expected_total) }} 件（推定）</p>
+  <ul>{% for t in p.platforms %}<li>{{ parts.platforms[t.platform] }}：1日 {{ t.before|yen }} → {{ t.after|yen }}</li>{% endfor %}</ul>
+  <div class="overflow-auto">
+  <table>
+    <thead><tr><th>単位</th><th class="num">今の予算（1日）</th><th class="num">新しい予算（1日）</th><th class="num">差</th><th class="num">購入数（推定）</th><th>理由</th></tr></thead>
+    <tbody>
+    {% for r in p.rows %}
+      <tr>
+        <td class="unit">{{ parts.unit(r.unit) }}</td>
+        <td class="num">{{ r.before|yen }}</td><td class="num"><strong>{{ r.after|yen }}</strong></td>
+        <td class="num">{{ actions[r.action] }}<br>{{ parts.diff(r.diff) }}{% if r.at_floor %}<br><small>下限</small>{% endif %}</td>
+        <td class="num">{{ "%.1f"|format(r.current_purchases) }} → {{ "%.1f"|format(r.expected_purchases) }}</td>
+        <td class="text"><small>{{ r.reason }}</small></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</article>
+{% endfor %}
+{% else %}
+<p>まだ提案を出せません。{{ no_plan[page.no_plan_reason] }}</p>
+{% endif %}
+{% endblock %}

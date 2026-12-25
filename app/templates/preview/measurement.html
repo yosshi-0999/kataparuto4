@@ -1,0 +1,46 @@
+{% extends "preview/_layout.html" %}
+{% set verdicts = {"good": "良い", "bad": "悪い", "average": "平均と同じ"} %}
+{% set inversions = {"undervalued": "最後だけだと悪く見えるが、実際は良い", "overvalued": "最後だけだと良く見えるが、実際は悪い"} %}
+{% set roles = {"awareness": "認知", "decisive": "決め手", "both": "認知・決め手", "middle": "中間（0件）"} %}
+{% block page %}
+<p>購入 <strong>{{ page.purchase_count }}</strong> 件（広告経由 {{ page.ad_purchase_count }} 件、広告経由でない {{ page.no_touch_count }} 件）／ 接触 {{ page.touch_count }} 件</p>
+<h2>予算の単位ごとの結果</h2>
+{% if page.units %}
+<p>平均の評価CPA：{{ parts.cpa(page.average_cpa) }} ／ 最後だけで数えた平均：{{ parts.cpa(page.average_last_click_cpa) }}</p>
+<div class="overflow-auto">
+<table>
+  <thead><tr><th>単位</th><th class="num">認知</th><th class="num">決め手</th><th class="num">配った購入数</th><th class="num">最後だけ</th><th class="num">広告費（期間）</th><th class="num">評価CPA</th><th class="num">最後だけのCPA</th><th>判定</th></tr></thead>
+  <tbody>
+  {% for r in page.units %}
+    <tr>
+      <td class="unit">{{ parts.unit(r.unit) }}</td>
+      <td class="num">{{ r.awareness|num }}</td><td class="num">{{ r.decisive|num }}</td>
+      <td class="num"><strong>{{ r.credited|num }}</strong></td><td class="num">{{ r.last_click }}</td>
+      <td class="num">{{ r.spend|yen }}{% if r.missing_spend_days %}<br><small>記録なし{{ r.missing_spend_days }}日</small>{% endif %}</td>
+      <td class="num">{{ parts.cpa(r.cpa) }}</td><td class="num">{{ parts.cpa(r.last_click_cpa) }}</td>
+      <td class="text">{% if r.verdict %}{{ verdicts[r.verdict] }}{% else %}<div class="notice"><strong>{{ r.unjudged_title }}</strong><br><small>{{ r.unjudged_help }}</small></div>{% endif %}{% if r.inversion %}<br><small>{% if r.inversion == "undervalued" and r.last_click == 0 %}最後だけだと0件に見えるが、実際は良い{% else %}{{ inversions[r.inversion] }}{% endif %}</small>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h3>広告の内訳</h3>
+{% for r in page.units %}
+<details>
+  <summary>{{ parts.unit(r.unit) }}</summary>
+  <ul>{% for a in r.ads %}<li>{{ a.source }} / {{ a.ad_id }}：配った購入数 {{ a.credited|num }}件（認知 {{ a.awareness|num }}、決め手 {{ a.decisive|num }}）、最後だけ {{ a.last_click }}件</li>{% endfor %}</ul>
+</details>
+{% endfor %}
+{% else %}
+<p>この期間には、広告経由の購入がありません。</p>
+{% endif %}
+<h2>購入ごとの接触の流れ</h2>
+{% for j in page.journeys %}
+<article>
+  <div class="muted">{{ j.purchased_at|jst }} ／ 注文ID <code>{{ j.order_id }}</code></div>
+  <div class="flow">{% for t in j.touches %}<span class="chip" title="{{ t.at|jst }}">{{ t.source }} / {{ t.ad_id }}：{{ roles[t.role] }}</span> → {% else %}広告経由の接触なし → {% endfor %}🛒購入</div>
+</article>
+{% else %}
+<p>購入はまだありません。</p>
+{% endfor %}
+{% endblock %}

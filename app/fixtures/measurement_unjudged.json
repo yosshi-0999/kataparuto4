@@ -1,0 +1,369 @@
+{
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": true,
+  "purchase_count": 36,
+  "ad_purchase_count": 34,
+  "no_touch_count": 2,
+  "touch_count": 71,
+  "average_cpa": 30000.0,
+  "average_last_click_cpa": 32500.0,
+  "units": [
+    {
+      "unit": {
+        "key": "meta:adset:adset_001",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_001",
+        "name": "ブランド動画",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "awareness": 5,
+      "decisive": 4.0,
+      "credited": 9.0,
+      "last_click": 8,
+      "spend": 225000,
+      "missing_spend_days": 0,
+      "missing_spend_periods": [],
+      "cpa": 25000.0,
+      "last_click_cpa": 28125.0,
+      "verdict": "good",
+      "last_click_verdict": "good",
+      "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
+      "inversion": null,
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_001",
+          "awareness": 5,
+          "decisive": 4.0,
+          "credited": 9.0,
+          "last_click": 8
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_001",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_001",
+        "name": "指名検索",
+        "campaign_id": "g_camp_001",
+        "status": "ok"
+      },
+      "awareness": 2,
+      "decisive": 5.0,
+      "credited": 7.0,
+      "last_click": 10,
+      "spend": 270000,
+      "missing_spend_days": 0,
+      "missing_spend_periods": [],
+      "cpa": 38571.42857142857,
+      "last_click_cpa": 27000.0,
+      "verdict": "bad",
+      "last_click_verdict": "good",
+      "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
+      "inversion": "overvalued",
+      "ads": [
+        {
+          "source": "google",
+          "ad_id": "g_ad_001",
+          "awareness": 2,
+          "decisive": 5.0,
+          "credited": 7.0,
+          "last_click": 10
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "meta:adset:adset_005",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_005",
+        "name": null,
+        "campaign_id": "m_camp_002",
+        "status": "ok"
+      },
+      "awareness": 2,
+      "decisive": 2.5,
+      "credited": 4.5,
+      "last_click": 5,
+      "spend": null,
+      "missing_spend_days": 30,
+      "missing_spend_periods": [
+        {
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "days": 30
+        }
+      ],
+      "cpa": null,
+      "last_click_cpa": null,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "no_spend",
+      "unjudged_title": "判定不可：この期間の広告費がありません",
+      "unjudged_help": "広告費をCSVで取り込んでください。広告を出していなければ、このままで大丈夫です。",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_005",
+          "awareness": 2,
+          "decisive": 2.5,
+          "credited": 4.5,
+          "last_click": 5
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "meta:adset:adset_003",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_003",
+        "name": "認知動画",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "awareness": 3.5,
+      "decisive": 0.0,
+      "credited": 3.5,
+      "last_click": 0,
+      "spend": 90000,
+      "missing_spend_days": 0,
+      "missing_spend_periods": [],
+      "cpa": 25714.285714285714,
+      "last_click_cpa": null,
+      "verdict": "good",
+      "last_click_verdict": null,
+      "unjudged_reason": null,
+      "unjudged_title": null,
+      "unjudged_help": null,
+      "inversion": "undervalued",
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_003",
+          "awareness": 3.5,
+          "decisive": 0.0,
+          "credited": 3.5,
+          "last_click": 0
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "meta:unknown",
+        "platform": "meta",
+        "level": null,
+        "unit_id": null,
+        "name": null,
+        "campaign_id": "m_camp_001",
+        "status": "unit_unknown"
+      },
+      "awareness": 1.5,
+      "decisive": 1.5,
+      "credited": 3.0,
+      "last_click": 3,
+      "spend": null,
+      "missing_spend_days": 30,
+      "missing_spend_periods": [
+        {
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "days": 30
+        }
+      ],
+      "cpa": null,
+      "last_click_cpa": null,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "unit_unknown",
+      "unjudged_title": "判定不可：どの広告セットの広告か分かりません",
+      "unjudged_help": "広告のURLに、キャンペーンIDと広告セットIDを付けてください。付けたあとのクリックから反映されます。",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_006",
+          "awareness": 1.5,
+          "decisive": 1.5,
+          "credited": 3.0,
+          "last_click": 3
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_003",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_003",
+        "name": "新商品",
+        "campaign_id": "g_camp_003",
+        "status": "ok"
+      },
+      "awareness": 1.5,
+      "decisive": 1.0,
+      "credited": 2.5,
+      "last_click": 2,
+      "spend": 60000,
+      "missing_spend_days": 0,
+      "missing_spend_periods": [],
+      "cpa": 24000.0,
+      "last_click_cpa": 30000.0,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "few_purchases",
+      "unjudged_title": "判定不可：購入がまだ2.5件です（3件から判定できます）",
+      "unjudged_help": "購入が増えるのを待つか、期間を長くしてください。",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "google",
+          "ad_id": "g_ad_003",
+          "awareness": 1.5,
+          "decisive": 1.0,
+          "credited": 2.5,
+          "last_click": 2
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_004",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_004",
+        "name": "動画広告",
+        "campaign_id": "g_camp_004",
+        "status": "ok"
+      },
+      "awareness": 0.5,
+      "decisive": 2.0,
+      "credited": 2.5,
+      "last_click": 4,
+      "spend": 81000,
+      "missing_spend_days": 3,
+      "missing_spend_periods": [
+        {
+          "start": "2026-11-03",
+          "end": "2026-11-03",
+          "days": 1
+        },
+        {
+          "start": "2026-11-10",
+          "end": "2026-11-11",
+          "days": 2
+        }
+      ],
+      "cpa": null,
+      "last_click_cpa": null,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "missing_spend",
+      "unjudged_title": "判定不可：広告費が3日分足りません（11/3、11/10〜11/11）",
+      "unjudged_help": "足りない日の広告費をCSVで取り込んでください。広告を出していない日は0円と書いてください。",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "youtube",
+          "ad_id": "g_ad_004",
+          "awareness": 0.5,
+          "decisive": 2.0,
+          "credited": 2.5,
+          "last_click": 4
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "other:tiktok",
+        "platform": "other",
+        "level": null,
+        "unit_id": null,
+        "name": "tiktok",
+        "campaign_id": null,
+        "status": "unsupported_platform"
+      },
+      "awareness": 1,
+      "decisive": 1.0,
+      "credited": 2.0,
+      "last_click": 2,
+      "spend": null,
+      "missing_spend_days": 30,
+      "missing_spend_periods": [
+        {
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "days": 30
+        }
+      ],
+      "cpa": null,
+      "last_click_cpa": null,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "unsupported_platform",
+      "unjudged_title": "対象外：tiktokの予算は、このアプリでは変えられません",
+      "unjudged_help": "GoogleとMetaの広告だけが対象です。",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "tiktok",
+          "ad_id": "tt_ad_001",
+          "awareness": 1,
+          "decisive": 1.0,
+          "credited": 2.0,
+          "last_click": 2
+        }
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "order_id": "order_0036",
+      "purchased_at": "2026-11-30T19:15:00+09:00",
+      "touches": [
+        {
+          "at": "2026-11-25T21:02:00+09:00",
+          "source": "tiktok",
+          "ad_id": "tt_ad_001",
+          "unit_key": "other:tiktok",
+          "role": "awareness"
+        },
+        {
+          "at": "2026-11-30T19:01:00+09:00",
+          "source": "google",
+          "ad_id": "g_ad_001",
+          "unit_key": "google:campaign:g_camp_001",
+          "role": "decisive"
+        }
+      ]
+    },
+    {
+      "order_id": "order_0035",
+      "purchased_at": "2026-11-29T13:44:00+09:00",
+      "touches": [
+        {
+          "at": "2026-11-29T13:30:00+09:00",
+          "source": "instagram",
+          "ad_id": "ad_006",
+          "unit_key": "meta:unknown",
+          "role": "both"
+        }
+      ]
+    }
+  ]
+}
