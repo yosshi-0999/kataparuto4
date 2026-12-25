@@ -2,9 +2,9 @@
 {% set levels = {"campaign": "キャンペーン", "adset": "広告セット"} %}
 
 {% macro unit(u) -%}
-{% if u.status == "ok" %}<strong>{{ u.unit_id }}</strong><br><small>{{ platforms[u.platform] }}・{{ levels[u.level] }}</small>
+{% if u.status == "ok" %}<strong>{{ u.name or u.unit_id }}</strong><br><small>{{ platforms[u.platform] }}・{{ levels[u.level] }}{% if u.name %}<br>{{ u.unit_id }}{% endif %}</small>
 {%- elif u.status == "unit_unknown" %}<strong>単位が不明</strong><br><small>{{ platforms[u.platform] }}</small>
-{%- else %}<strong>対象外の媒体</strong><br><small>{{ u.key }}</small>{% endif %}
+{%- else %}<strong>対象外の媒体</strong><br><small>{{ u.name }}</small>{% endif %}
 {%- endmacro %}
 
 {% macro transfer(t) -%}

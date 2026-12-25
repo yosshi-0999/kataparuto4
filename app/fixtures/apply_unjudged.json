@@ -1,5 +1,6 @@
 {
   "mode": "apply",
+  "revert_job_id": null,
   "plan_name": "竹",
   "period": {
     "start": "2026-11-01",
@@ -10,8 +11,8 @@
   "has_sample": true,
   "already_applied": false,
   "updates_platform": false,
-  "total_before": 20000,
-  "total_after": 20000,
+  "total_before": 25500,
+  "total_after": 25500,
   "transfer": {
     "from_platform": "google",
     "to_platform": "meta",
@@ -24,13 +25,14 @@
         "platform": "meta",
         "level": "adset",
         "unit_id": "adset_001",
+        "name": "ブランド動画",
         "campaign_id": "m_camp_001",
         "status": "ok"
       },
-      "before": 9000,
-      "after": 13500,
-      "diff": 4500,
-      "reason": "評価CPAは24,545円で、平均の30,000円より安いため、増やします。認知で7件貢献しています。最後の広告だけで数えると8件に見えます。"
+      "before": 7500,
+      "after": 10714,
+      "diff": 3214,
+      "reason": "評価CPAは25,000円で、平均の30,000円より安いため、増やします。認知で5件貢献しています。最後の広告だけで数えると8件に見えます。"
     },
     {
       "unit": {
@@ -38,6 +40,7 @@
         "platform": "google",
         "level": "campaign",
         "unit_id": "g_camp_001",
+        "name": "指名検索",
         "campaign_id": "g_camp_001",
         "status": "ok"
       },
@@ -45,6 +48,21 @@
       "after": 4500,
       "diff": -4500,
       "reason": "評価CPAは38,571円で、平均の30,000円より高いため、削ります。下限の50%まで削っています。"
+    },
+    {
+      "unit": {
+        "key": "meta:adset:adset_003",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_003",
+        "name": "認知動画",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "before": 3000,
+      "after": 4286,
+      "diff": 1286,
+      "reason": "評価CPAは25,714円で、平均の30,000円より安いため、増やします。認知で3.5件貢献しています。最後の広告だけで数えると0件に見えます。"
     }
   ],
   "unchanged": [
@@ -54,6 +72,7 @@
         "platform": "meta",
         "level": "adset",
         "unit_id": "adset_005",
+        "name": null,
         "campaign_id": "m_camp_002",
         "status": "ok"
       },
@@ -66,6 +85,7 @@
         "platform": "meta",
         "level": null,
         "unit_id": null,
+        "name": null,
         "campaign_id": "m_camp_001",
         "status": "unit_unknown"
       },
@@ -78,6 +98,7 @@
         "platform": "google",
         "level": "campaign",
         "unit_id": "g_camp_003",
+        "name": "新商品",
         "campaign_id": "g_camp_003",
         "status": "ok"
       },
@@ -86,10 +107,24 @@
     },
     {
       "unit": {
+        "key": "google:campaign:g_camp_004",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_004",
+        "name": "動画広告",
+        "campaign_id": "g_camp_004",
+        "status": "ok"
+      },
+      "budget": 4000,
+      "reason": "広告費の記録が15日分ないため、判定できません。"
+    },
+    {
+      "unit": {
         "key": "other:tiktok",
         "platform": "other",
         "level": null,
         "unit_id": null,
+        "name": "tiktok",
         "campaign_id": null,
         "status": "unsupported_platform"
       },

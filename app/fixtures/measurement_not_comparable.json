@@ -1,0 +1,105 @@
+{
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": true,
+  "purchase_count": 7,
+  "ad_purchase_count": 6,
+  "no_touch_count": 1,
+  "touch_count": 15,
+  "average_cpa": 30000.0,
+  "average_last_click_cpa": 37500.0,
+  "units": [
+    {
+      "unit": {
+        "key": "meta:adset:adset_001",
+        "platform": "meta",
+        "level": "adset",
+        "unit_id": "adset_001",
+        "name": "ブランド動画",
+        "campaign_id": "m_camp_001",
+        "status": "ok"
+      },
+      "awareness": 3,
+      "decisive": 2.0,
+      "credited": 5.0,
+      "last_click": 4,
+      "spend": 150000,
+      "missing_spend_days": 0,
+      "cpa": 30000.0,
+      "last_click_cpa": 37500.0,
+      "verdict": "average",
+      "last_click_verdict": "average",
+      "unjudged_reason": null,
+      "inversion": null,
+      "ads": [
+        {
+          "source": "instagram",
+          "ad_id": "ad_001",
+          "awareness": 3,
+          "decisive": 2.0,
+          "credited": 5.0,
+          "last_click": 4
+        }
+      ]
+    },
+    {
+      "unit": {
+        "key": "google:campaign:g_camp_003",
+        "platform": "google",
+        "level": "campaign",
+        "unit_id": "g_camp_003",
+        "name": "新商品",
+        "campaign_id": "g_camp_003",
+        "status": "ok"
+      },
+      "awareness": 0,
+      "decisive": 1.0,
+      "credited": 1.0,
+      "last_click": 2,
+      "spend": 60000,
+      "missing_spend_days": 0,
+      "cpa": 60000.0,
+      "last_click_cpa": 30000.0,
+      "verdict": null,
+      "last_click_verdict": null,
+      "unjudged_reason": "few_purchases",
+      "inversion": null,
+      "ads": [
+        {
+          "source": "google",
+          "ad_id": "g_ad_003",
+          "awareness": 0,
+          "decisive": 1.0,
+          "credited": 1.0,
+          "last_click": 2
+        }
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "order_id": "order_0007",
+      "purchased_at": "2026-11-30T11:20:00+09:00",
+      "touches": [
+        {
+          "at": "2026-11-24T20:11:00+09:00",
+          "source": "instagram",
+          "ad_id": "ad_001",
+          "unit_key": "meta:adset:adset_001",
+          "role": "awareness"
+        },
+        {
+          "at": "2026-11-30T11:02:00+09:00",
+          "source": "google",
+          "ad_id": "g_ad_003",
+          "unit_key": "google:campaign:g_camp_003",
+          "role": "decisive"
+        }
+      ]
+    }
+  ]
+}

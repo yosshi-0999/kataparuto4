@@ -3,7 +3,7 @@
 {% if page.changes %}
 <h2>「{{ page.plan_name }}」{{ "を適用しますか" if page.mode == "apply" else "を適用する前の予算に戻しますか" }}</h2>
 <p>予算の合計（1日あたり）：{{ page.total_before|yen }} → {{ page.total_after|yen }} ／ {{ parts.transfer(page.transfer) }}</p>
-{% if page.already_applied %}<p><mark>前に適用した配分に、さらに重ねて変更します。</mark></p>{% endif %}
+{% if page.already_applied and page.mode == "apply" %}<p><mark>前に適用した配分に、さらに重ねて変更します。</mark></p>{% endif %}
 <div class="overflow-auto">
 <table>
   <thead><tr><th>単位</th><th class="num">変更前（1日）</th><th class="num">変更後（1日）</th><th class="num">差</th><th>理由</th></tr></thead>
@@ -19,7 +19,7 @@
 </table>
 </div>
 <p>{{ "適用すると、広告の実際の予算が変わります。" if page.updates_platform else "適用しても、広告の実際の予算は変わりません。変更一覧をCSVで書き出せます。" }}</p>
-<button disabled>適用（仮のデータのため押せません）</button>
+<button disabled>{{ "適用" if page.mode == "apply" else "元に戻す" }}（仮のデータのため押せません）</button>
 {% else %}
 <p>変更する予算がありません。</p>
 {% endif %}

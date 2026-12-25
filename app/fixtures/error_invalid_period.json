@@ -1,0 +1,5 @@
+{
+  "code": "invalid_period",
+  "message": "開始日は、終了日と同じ日か、それより前の日にしてください。",
+  "back": "measurement"
+}

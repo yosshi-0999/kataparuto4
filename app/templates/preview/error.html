@@ -1,0 +1,7 @@
+{% extends "preview/_layout.html" %}
+{% set backs = {"measurement": "計測に戻る", "proposal": "提案に戻る", "history": "履歴に戻る"} %}
+{% block page %}
+<h2>続けられませんでした</h2>
+<p>{{ page.message }}</p>
+<button disabled>{{ backs[page.back] }}（仮のデータのため押せません）</button>
+{% endblock %}

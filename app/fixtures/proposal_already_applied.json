@@ -1,0 +1,327 @@
+{
+  "period": {
+    "start": "2026-11-01",
+    "end": "2026-11-30",
+    "days": 30
+  },
+  "lookback_days": 30,
+  "has_sample": true,
+  "already_applied": true,
+  "total_budget": 50000,
+  "current_total": 67.86764705882354,
+  "plans": [
+    {
+      "name": "梅",
+      "target_percent": 20,
+      "actual_percent": 20.0,
+      "capped": false,
+      "same_as": null,
+      "moved": 4800,
+      "expected_total": 71.07205882352942,
+      "platforms": [
+        {
+          "platform": "google",
+          "before": 20500,
+          "after": 18450
+        },
+        {
+          "platform": "meta",
+          "before": 29500,
+          "after": 31550
+        }
+      ],
+      "transfer": {
+        "from_platform": "google",
+        "to_platform": "meta",
+        "amount": 2050
+      },
+      "rows": [
+        {
+          "unit": {
+            "key": "meta:adset:adset_001",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_001",
+            "name": "ブランド動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 24000,
+          "after": 28800,
+          "diff": 4800,
+          "at_floor": false,
+          "current_purchases": 40.0,
+          "expected_purchases": 48.0,
+          "reason": "評価CPAは18,000円で、平均の25,000円より安いため、増やします。認知で18.5件貢献しています。最後の広告だけで数えると3件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_001",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_001",
+            "name": "指名検索",
+            "campaign_id": "g_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 10500,
+          "after": 8450,
+          "diff": -2050,
+          "at_floor": false,
+          "current_purchases": 11.11764705882353,
+          "expected_purchases": 8.947058823529412,
+          "reason": "評価CPAは28,333円で、平均の25,000円より高いため、削ります。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_002",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_002",
+            "name": null,
+            "campaign_id": "g_camp_002",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 10000,
+          "after": 10000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 11.5,
+          "expected_purchases": 11.5,
+          "reason": "評価CPAは26,087円で、平均の25,000円より高いですが、より評価CPAの高い単位から先に削るため、この案では動かしません。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_002",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_002",
+            "name": "商品紹介",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 5500,
+          "after": 2750,
+          "diff": -2750,
+          "at_floor": true,
+          "current_purchases": 5.25,
+          "expected_purchases": 2.625,
+          "reason": "評価CPAは31,429円で、平均の25,000円より高いため、削ります。下限の50%まで削っています。"
+        }
+      ]
+    },
+    {
+      "name": "竹",
+      "target_percent": 50,
+      "actual_percent": 50.0,
+      "capped": false,
+      "same_as": null,
+      "moved": 12000,
+      "expected_total": 75.08382352941176,
+      "platforms": [
+        {
+          "platform": "google",
+          "before": 20500,
+          "after": 11250
+        },
+        {
+          "platform": "meta",
+          "before": 29500,
+          "after": 38750
+        }
+      ],
+      "transfer": {
+        "from_platform": "google",
+        "to_platform": "meta",
+        "amount": 9250
+      },
+      "rows": [
+        {
+          "unit": {
+            "key": "meta:adset:adset_001",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_001",
+            "name": "ブランド動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 24000,
+          "after": 36000,
+          "diff": 12000,
+          "at_floor": false,
+          "current_purchases": 40.0,
+          "expected_purchases": 60.0,
+          "reason": "評価CPAは18,000円で、平均の25,000円より安いため、増やします。認知で18.5件貢献しています。最後の広告だけで数えると3件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_001",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_001",
+            "name": "指名検索",
+            "campaign_id": "g_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 10500,
+          "after": 5250,
+          "diff": -5250,
+          "at_floor": true,
+          "current_purchases": 11.11764705882353,
+          "expected_purchases": 5.558823529411765,
+          "reason": "評価CPAは28,333円で、平均の25,000円より高いため、削ります。下限の50%まで削っています。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_002",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_002",
+            "name": null,
+            "campaign_id": "g_camp_002",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 10000,
+          "after": 6000,
+          "diff": -4000,
+          "at_floor": false,
+          "current_purchases": 11.5,
+          "expected_purchases": 6.8999999999999995,
+          "reason": "評価CPAは26,087円で、平均の25,000円より高いため、削ります。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_002",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_002",
+            "name": "商品紹介",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 5500,
+          "after": 2750,
+          "diff": -2750,
+          "at_floor": true,
+          "current_purchases": 5.25,
+          "expected_purchases": 2.625,
+          "reason": "評価CPAは31,429円で、平均の25,000円より高いため、削ります。下限の50%まで削っています。"
+        }
+      ]
+    },
+    {
+      "name": "松",
+      "target_percent": 100,
+      "actual_percent": 54.166666666666664,
+      "capped": true,
+      "same_as": null,
+      "moved": 13000,
+      "expected_total": 75.60049019607843,
+      "platforms": [
+        {
+          "platform": "google",
+          "before": 20500,
+          "after": 10250
+        },
+        {
+          "platform": "meta",
+          "before": 29500,
+          "after": 39750
+        }
+      ],
+      "transfer": {
+        "from_platform": "google",
+        "to_platform": "meta",
+        "amount": 10250
+      },
+      "rows": [
+        {
+          "unit": {
+            "key": "meta:adset:adset_001",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_001",
+            "name": "ブランド動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 24000,
+          "after": 37000,
+          "diff": 13000,
+          "at_floor": false,
+          "current_purchases": 40.0,
+          "expected_purchases": 61.666666666666664,
+          "reason": "評価CPAは18,000円で、平均の25,000円より安いため、増やします。認知で18.5件貢献しています。最後の広告だけで数えると3件に見えます。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_001",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_001",
+            "name": "指名検索",
+            "campaign_id": "g_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 10500,
+          "after": 5250,
+          "diff": -5250,
+          "at_floor": true,
+          "current_purchases": 11.11764705882353,
+          "expected_purchases": 5.558823529411765,
+          "reason": "評価CPAは28,333円で、平均の25,000円より高いため、削ります。下限の50%まで削っています。"
+        },
+        {
+          "unit": {
+            "key": "google:campaign:g_camp_002",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_002",
+            "name": null,
+            "campaign_id": "g_camp_002",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 10000,
+          "after": 5000,
+          "diff": -5000,
+          "at_floor": true,
+          "current_purchases": 11.5,
+          "expected_purchases": 5.75,
+          "reason": "評価CPAは26,087円で、平均の25,000円より高いため、削ります。下限の50%まで削っています。"
+        },
+        {
+          "unit": {
+            "key": "meta:adset:adset_002",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_002",
+            "name": "商品紹介",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "down",
+          "before": 5500,
+          "after": 2750,
+          "diff": -2750,
+          "at_floor": true,
+          "current_purchases": 5.25,
+          "expected_purchases": 2.625,
+          "reason": "評価CPAは31,429円で、平均の25,000円より高いため、削ります。下限の50%まで削っています。"
+        }
+      ]
+    }
+  ],
+  "no_plan_reason": null
+}

@@ -7,6 +7,6 @@
   <ul><li><a href="/admin/preview">仮のデータの一覧</a></li></ul>
 </nav>
 <p><mark>仮のデータ（{{ cases[case] }}）での表示です。実際の計測結果ではありません。</mark></p>
-<p>期間：{{ page.period.start }}〜{{ page.period.end }}（{{ page.period.days }}日間）／ ルックバック：{{ page.lookback_days }}日</p>
+{% if page.period %}<p>期間：{{ page.period.start }}〜{{ page.period.end }}（{{ page.period.days }}日間）／ ルックバック：{{ page.lookback_days }}日</p>{% endif %}
 {% block page %}{% endblock %}
 {% endblock %}

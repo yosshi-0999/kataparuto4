@@ -8,6 +8,6 @@
 <p>サーバーの計算とつなぐ前に、画面を作るための表示です。</p>
 {% for s, label in screens.items() %}
 <h2>{{ label }}</h2>
-<ul>{% for c, name in cases.items() %}<li><a href="/admin/preview/{{ s }}/{{ c }}">{{ name }}</a></li>{% endfor %}</ul>
+<ul>{% for c in available[s] %}<li><a href="/admin/preview/{{ s }}/{{ c }}">{{ cases[c] }}</a></li>{% endfor %}</ul>
 {% endfor %}
 {% endblock %}

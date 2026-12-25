@@ -38,6 +38,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_001",
+            "name": "ブランド動画",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },
@@ -56,6 +57,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_001",
+            "name": "指名検索",
             "campaign_id": "g_camp_001",
             "status": "ok"
           },
@@ -74,6 +76,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_002",
+            "name": null,
             "campaign_id": "g_camp_002",
             "status": "ok"
           },
@@ -92,6 +95,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_002",
+            "name": "商品紹介",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },
@@ -138,6 +142,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_001",
+            "name": "ブランド動画",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },
@@ -156,6 +161,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_001",
+            "name": "指名検索",
             "campaign_id": "g_camp_001",
             "status": "ok"
           },
@@ -174,6 +180,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_002",
+            "name": null,
             "campaign_id": "g_camp_002",
             "status": "ok"
           },
@@ -192,6 +199,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_002",
+            "name": "商品紹介",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },
@@ -238,6 +246,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_001",
+            "name": "ブランド動画",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },
@@ -256,6 +265,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_001",
+            "name": "指名検索",
             "campaign_id": "g_camp_001",
             "status": "ok"
           },
@@ -274,6 +284,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_002",
+            "name": null,
             "campaign_id": "g_camp_002",
             "status": "ok"
           },
@@ -292,6 +303,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_002",
+            "name": "商品紹介",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },

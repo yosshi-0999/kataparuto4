@@ -7,8 +7,8 @@
   "lookback_days": 30,
   "has_sample": true,
   "already_applied": false,
-  "total_budget": 20000,
-  "current_total": 30.0,
+  "total_budget": 25500,
+  "current_total": 34.0,
   "plans": [
     {
       "name": "梅",
@@ -16,24 +16,24 @@
       "actual_percent": 20.0,
       "capped": false,
       "same_as": null,
-      "moved": 1800,
-      "expected_total": 30.8,
+      "moved": 2100,
+      "expected_total": 34.86666666666667,
       "platforms": [
         {
           "platform": "google",
-          "before": 11000,
-          "after": 9200
+          "before": 15000,
+          "after": 12900
         },
         {
           "platform": "meta",
-          "before": 9000,
-          "after": 10800
+          "before": 10500,
+          "after": 12600
         }
       ],
       "transfer": {
         "from_platform": "google",
         "to_platform": "meta",
-        "amount": 1800
+        "amount": 2100
       },
       "rows": [
         {
@@ -42,17 +42,18 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_001",
+            "name": "ブランド動画",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },
           "action": "up",
-          "before": 9000,
-          "after": 10800,
-          "diff": 1800,
+          "before": 7500,
+          "after": 9000,
+          "diff": 1500,
           "at_floor": false,
-          "current_purchases": 11.0,
-          "expected_purchases": 13.200000000000001,
-          "reason": "評価CPAは24,545円で、平均の30,000円より安いため、増やします。認知で7件貢献しています。最後の広告だけで数えると8件に見えます。"
+          "current_purchases": 9.0,
+          "expected_purchases": 10.8,
+          "reason": "評価CPAは25,000円で、平均の30,000円より安いため、増やします。認知で5件貢献しています。最後の広告だけで数えると8件に見えます。"
         },
         {
           "unit": {
@@ -60,16 +61,17 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_001",
+            "name": "指名検索",
             "campaign_id": "g_camp_001",
             "status": "ok"
           },
           "action": "down",
           "before": 9000,
-          "after": 7200,
-          "diff": -1800,
+          "after": 6900,
+          "diff": -2100,
           "at_floor": false,
           "current_purchases": 7.0,
-          "expected_purchases": 5.6,
+          "expected_purchases": 5.366666666666666,
           "reason": "評価CPAは38,571円で、平均の30,000円より高いため、削ります。"
         },
         {
@@ -78,6 +80,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_005",
+            "name": null,
             "campaign_id": "m_camp_002",
             "status": "ok"
           },
@@ -92,10 +95,30 @@
         },
         {
           "unit": {
+            "key": "meta:adset:adset_003",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_003",
+            "name": "認知動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 3000,
+          "after": 3600,
+          "diff": 600,
+          "at_floor": false,
+          "current_purchases": 3.5,
+          "expected_purchases": 4.2,
+          "reason": "評価CPAは25,714円で、平均の30,000円より安いため、増やします。認知で3.5件貢献しています。最後の広告だけで数えると0件に見えます。"
+        },
+        {
+          "unit": {
             "key": "meta:unknown",
             "platform": "meta",
             "level": null,
             "unit_id": null,
+            "name": null,
             "campaign_id": "m_camp_001",
             "status": "unit_unknown"
           },
@@ -114,6 +137,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_003",
+            "name": "新商品",
             "campaign_id": "g_camp_003",
             "status": "ok"
           },
@@ -128,10 +152,30 @@
         },
         {
           "unit": {
+            "key": "google:campaign:g_camp_004",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_004",
+            "name": "動画広告",
+            "campaign_id": "g_camp_004",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 4000,
+          "after": 4000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "広告費の記録が15日分ないため、判定できません。"
+        },
+        {
+          "unit": {
             "key": "other:tiktok",
             "platform": "other",
             "level": null,
             "unit_id": null,
+            "name": "tiktok",
             "campaign_id": null,
             "status": "unsupported_platform"
           },
@@ -149,21 +193,21 @@
     {
       "name": "竹",
       "target_percent": 50,
-      "actual_percent": 50.0,
-      "capped": false,
+      "actual_percent": 42.857142857142854,
+      "capped": true,
       "same_as": null,
       "moved": 4500,
-      "expected_total": 32.0,
+      "expected_total": 35.85713333333334,
       "platforms": [
         {
           "platform": "google",
-          "before": 11000,
-          "after": 6500
+          "before": 15000,
+          "after": 10500
         },
         {
           "platform": "meta",
-          "before": 9000,
-          "after": 13500
+          "before": 10500,
+          "after": 15000
         }
       ],
       "transfer": {
@@ -178,17 +222,18 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_001",
+            "name": "ブランド動画",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },
           "action": "up",
-          "before": 9000,
-          "after": 13500,
-          "diff": 4500,
+          "before": 7500,
+          "after": 10714,
+          "diff": 3214,
           "at_floor": false,
-          "current_purchases": 11.0,
-          "expected_purchases": 16.5,
-          "reason": "評価CPAは24,545円で、平均の30,000円より安いため、増やします。認知で7件貢献しています。最後の広告だけで数えると8件に見えます。"
+          "current_purchases": 9.0,
+          "expected_purchases": 12.8568,
+          "reason": "評価CPAは25,000円で、平均の30,000円より安いため、増やします。認知で5件貢献しています。最後の広告だけで数えると8件に見えます。"
         },
         {
           "unit": {
@@ -196,6 +241,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_001",
+            "name": "指名検索",
             "campaign_id": "g_camp_001",
             "status": "ok"
           },
@@ -214,6 +260,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_005",
+            "name": null,
             "campaign_id": "m_camp_002",
             "status": "ok"
           },
@@ -228,10 +275,30 @@
         },
         {
           "unit": {
+            "key": "meta:adset:adset_003",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_003",
+            "name": "認知動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 3000,
+          "after": 4286,
+          "diff": 1286,
+          "at_floor": false,
+          "current_purchases": 3.5,
+          "expected_purchases": 5.000333333333334,
+          "reason": "評価CPAは25,714円で、平均の30,000円より安いため、増やします。認知で3.5件貢献しています。最後の広告だけで数えると0件に見えます。"
+        },
+        {
+          "unit": {
             "key": "meta:unknown",
             "platform": "meta",
             "level": null,
             "unit_id": null,
+            "name": null,
             "campaign_id": "m_camp_001",
             "status": "unit_unknown"
           },
@@ -250,6 +317,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_003",
+            "name": "新商品",
             "campaign_id": "g_camp_003",
             "status": "ok"
           },
@@ -264,10 +332,30 @@
         },
         {
           "unit": {
+            "key": "google:campaign:g_camp_004",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_004",
+            "name": "動画広告",
+            "campaign_id": "g_camp_004",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 4000,
+          "after": 4000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "広告費の記録が15日分ないため、判定できません。"
+        },
+        {
+          "unit": {
             "key": "other:tiktok",
             "platform": "other",
             "level": null,
             "unit_id": null,
+            "name": "tiktok",
             "campaign_id": null,
             "status": "unsupported_platform"
           },
@@ -285,21 +373,21 @@
     {
       "name": "松",
       "target_percent": 100,
-      "actual_percent": 50.0,
+      "actual_percent": 42.857142857142854,
       "capped": true,
       "same_as": "竹",
       "moved": 4500,
-      "expected_total": 32.0,
+      "expected_total": 35.85713333333334,
       "platforms": [
         {
           "platform": "google",
-          "before": 11000,
-          "after": 6500
+          "before": 15000,
+          "after": 10500
         },
         {
           "platform": "meta",
-          "before": 9000,
-          "after": 13500
+          "before": 10500,
+          "after": 15000
         }
       ],
       "transfer": {
@@ -314,17 +402,18 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_001",
+            "name": "ブランド動画",
             "campaign_id": "m_camp_001",
             "status": "ok"
           },
           "action": "up",
-          "before": 9000,
-          "after": 13500,
-          "diff": 4500,
+          "before": 7500,
+          "after": 10714,
+          "diff": 3214,
           "at_floor": false,
-          "current_purchases": 11.0,
-          "expected_purchases": 16.5,
-          "reason": "評価CPAは24,545円で、平均の30,000円より安いため、増やします。認知で7件貢献しています。最後の広告だけで数えると8件に見えます。"
+          "current_purchases": 9.0,
+          "expected_purchases": 12.8568,
+          "reason": "評価CPAは25,000円で、平均の30,000円より安いため、増やします。認知で5件貢献しています。最後の広告だけで数えると8件に見えます。"
         },
         {
           "unit": {
@@ -332,6 +421,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_001",
+            "name": "指名検索",
             "campaign_id": "g_camp_001",
             "status": "ok"
           },
@@ -350,6 +440,7 @@
             "platform": "meta",
             "level": "adset",
             "unit_id": "adset_005",
+            "name": null,
             "campaign_id": "m_camp_002",
             "status": "ok"
           },
@@ -364,10 +455,30 @@
         },
         {
           "unit": {
+            "key": "meta:adset:adset_003",
+            "platform": "meta",
+            "level": "adset",
+            "unit_id": "adset_003",
+            "name": "認知動画",
+            "campaign_id": "m_camp_001",
+            "status": "ok"
+          },
+          "action": "up",
+          "before": 3000,
+          "after": 4286,
+          "diff": 1286,
+          "at_floor": false,
+          "current_purchases": 3.5,
+          "expected_purchases": 5.000333333333334,
+          "reason": "評価CPAは25,714円で、平均の30,000円より安いため、増やします。認知で3.5件貢献しています。最後の広告だけで数えると0件に見えます。"
+        },
+        {
+          "unit": {
             "key": "meta:unknown",
             "platform": "meta",
             "level": null,
             "unit_id": null,
+            "name": null,
             "campaign_id": "m_camp_001",
             "status": "unit_unknown"
           },
@@ -386,6 +497,7 @@
             "platform": "google",
             "level": "campaign",
             "unit_id": "g_camp_003",
+            "name": "新商品",
             "campaign_id": "g_camp_003",
             "status": "ok"
           },
@@ -400,10 +512,30 @@
         },
         {
           "unit": {
+            "key": "google:campaign:g_camp_004",
+            "platform": "google",
+            "level": "campaign",
+            "unit_id": "g_camp_004",
+            "name": "動画広告",
+            "campaign_id": "g_camp_004",
+            "status": "ok"
+          },
+          "action": "keep",
+          "before": 4000,
+          "after": 4000,
+          "diff": 0,
+          "at_floor": false,
+          "current_purchases": 2.5,
+          "expected_purchases": 2.5,
+          "reason": "広告費の記録が15日分ないため、判定できません。"
+        },
+        {
+          "unit": {
             "key": "other:tiktok",
             "platform": "other",
             "level": null,
             "unit_id": null,
+            "name": "tiktok",
             "campaign_id": null,
             "status": "unsupported_platform"
           },

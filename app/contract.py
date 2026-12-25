@@ -1,12 +1,15 @@
 """サーバーから3つの画面（計測、提案、適用の確認）に渡すデータの形。
 
 項目の意味と決まりごとは docs/data-contract.md に書いてある。項目を変えるときは、
-このファイル、文書、app/fixtures/ の仮のデータを一緒に直す（ずれるとテストが失敗する）。
+このファイル、文書、app/fixtures/ の仮のデータを一緒に直す（項目名や型がずれるとテストが失敗する）。
+
+項目どうしが矛盾するデータ（差の計算が合わないなど）は、作ろうとした時点でエラーになる。
 """
 from datetime import date
+from math import isclose
 from typing import Literal, Optional
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict
+from pydantic import AwareDatetime, BaseModel, ConfigDict, model_validator
 
 Platform = Literal["google", "meta", "other"]
 Verdict = Literal["good", "bad", "average"]
@@ -16,11 +19,29 @@ class Shape(BaseModel):
     # 決めていない項目や、型の違う値が紛れ込んだらエラーにする
     model_config = ConfigDict(extra="forbid", strict=True)
 
+    @model_validator(mode="after")
+    def _check(self):
+        for ok, message in self.rules():
+            if not ok:
+                raise ValueError(message)
+        return self
+
+    def rules(self) -> list[tuple[bool, str]]:
+        """項目どうしの決まり。(守れているか, 守れていないときの説明) の一覧。"""
+        return []
+
+
+def _near(a: Optional[float], b: Optional[float]) -> bool:
+    return a is b if a is None or b is None else isclose(a, b, rel_tol=1e-9, abs_tol=1e-6)
+
 
 class Period(Shape):
     start: date
     end: date
     days: int
+
+    def rules(self):
+        return [(self.days == (self.end - self.start).days + 1 >= 1, "daysが開始日と終了日に合わない")]
 
 
 class Unit(Shape):
@@ -30,8 +51,18 @@ class Unit(Shape):
     platform: Platform
     level: Optional[Literal["campaign", "adset"]]
     unit_id: Optional[str]
+    name: Optional[str]
     campaign_id: Optional[str]
     status: Literal["ok", "unit_unknown", "unsupported_platform"]
+
+    def rules(self):
+        level = {"google": "campaign", "meta": "adset"}.get(self.platform) if self.status == "ok" else None
+        return [
+            ((self.platform == "other") == (self.status == "unsupported_platform"), "platformとstatusが合わない"),
+            (self.level == level, "levelがplatformとstatusに合わない"),
+            (bool(self.unit_id) == (self.status == "ok"), "unit_idはstatusがokのときだけ入れる"),
+            (bool(self.name) or self.status != "unsupported_platform", "対象外の媒体はnameに媒体名を入れる"),
+        ]
 
 
 # ---- 計測画面 ----
@@ -42,6 +73,9 @@ class AdBreakdown(Shape):
     decisive: float
     credited: float
     last_click: int
+
+    def rules(self):
+        return [(self.credited == self.awareness + self.decisive, "creditedが認知と決め手の合計に合わない")]
 
 
 class UnitResult(Shape):
@@ -56,9 +90,38 @@ class UnitResult(Shape):
     last_click_cpa: Optional[float]
     verdict: Optional[Verdict]
     last_click_verdict: Optional[Verdict]
-    unjudged_reason: Optional[Literal["few_purchases", "no_spend", "unit_unknown", "unsupported_platform"]]
+    unjudged_reason: Optional[
+        Literal["unsupported_platform", "unit_unknown", "no_spend", "missing_spend", "few_purchases"]
+    ]
     inversion: Optional[Literal["undervalued", "overvalued"]]
     ads: list[AdBreakdown]
+
+    def rules(self):
+        usable = self.spend if self.missing_spend_days == 0 else None  # 記録が欠けた広告費では計算しない
+        inversion = None
+        if self.verdict == "good" and (self.last_click == 0 or self.last_click_verdict == "bad"):
+            inversion = "undervalued"
+        elif self.verdict == "bad" and self.last_click_verdict == "good":
+            inversion = "overvalued"
+        return [
+            (self.credited == self.awareness + self.decisive, "creditedが認知と決め手の合計に合わない"),
+            *(
+                (sum(getattr(a, f) for a in self.ads) == getattr(self, f), f"{f}が広告の内訳の合計に合わない")
+                for f in ("awareness", "decisive", "credited", "last_click")
+            ),
+            (_near(self.cpa, usable / self.credited if usable and self.credited else None), "cpaが計算と合わない"),
+            (
+                _near(self.last_click_cpa, usable / self.last_click if usable and self.last_click else None),
+                "last_click_cpaが計算と合わない",
+            ),
+            ((self.verdict is None) == (self.unjudged_reason is not None), "判定か、判定できない理由の片方だけを入れる"),
+            (self.verdict is None or (self.cpa is not None and self.unit.status == "ok"), "判定できない単位に判定がある"),
+            (
+                (self.last_click_verdict is None) == (self.verdict is None or self.last_click_cpa is None),
+                "last_click_verdictの有無が決まりに合わない",
+            ),
+            (self.inversion == inversion, "inversionが2つの判定に合わない"),
+        ]
 
 
 class JourneyTouch(Shape):
@@ -88,6 +151,13 @@ class MeasurementPage(Shape):
     units: list[UnitResult]
     journeys: list[JourneyView]
 
+    def rules(self):
+        return [
+            (self.purchase_count == self.ad_purchase_count + self.no_touch_count, "購入数の内訳が合わない"),
+            (sum(u.credited for u in self.units) == self.ad_purchase_count, "creditedの合計が広告経由の購入数に合わない"),
+            (sum(u.last_click for u in self.units) == self.ad_purchase_count, "last_clickの合計が広告経由の購入数に合わない"),
+        ]
+
 
 # ---- 提案画面 ----
 class PlatformTotal(Shape):
@@ -101,6 +171,9 @@ class Transfer(Shape):
     to_platform: Platform
     amount: int
 
+    def rules(self):
+        return [(self.amount > 0 and self.from_platform != self.to_platform, "媒体の間の移動になっていない")]
+
 
 class PlanRowView(Shape):
     unit: Unit
@@ -112,6 +185,17 @@ class PlanRowView(Shape):
     current_purchases: float
     expected_purchases: float
     reason: str
+
+    def rules(self):
+        known = self.before is not None and self.after is not None
+        return [
+            (known or (self.before is None and self.after is None and self.diff == 0), "予算が分からない単位は動かせない"),
+            (not known or self.diff == self.after - self.before, "diffが変更前と変更後の差に合わない"),
+            (not known or self.after * 2 >= self.before, "下限の50%を下回っている"),
+            (self.action == ("up" if self.diff > 0 else "down" if self.diff < 0 else "keep"), "actionがdiffに合わない"),
+            (self.unit.status == "ok" or self.diff == 0, "予算を変えられない単位が動いている"),
+            (bool(self.reason), "reasonが空"),
+        ]
 
 
 class PlanView(Shape):
@@ -126,6 +210,23 @@ class PlanView(Shape):
     transfer: Optional[Transfer]
     rows: list[PlanRowView]
 
+    def rules(self):
+        totals: dict[str, list[int]] = {}
+        for row in self.rows:
+            if row.before is not None:
+                t = totals.setdefault(row.unit.platform, [0, 0])
+                t[0] += row.before
+                t[1] += row.after
+        gains = {k: after - before for k, (before, after) in totals.items() if after != before}
+        t = self.transfer
+        return [
+            (sum(r.diff for r in self.rows) == 0, "総予算が変わっている"),
+            (sum(r.diff for r in self.rows if r.diff > 0) == self.moved, "movedが増やす額の合計に合わない"),
+            (_near(sum(r.expected_purchases for r in self.rows), self.expected_total), "expected_totalが合計に合わない"),
+            ({p.platform: [p.before, p.after] for p in self.platforms} == totals, "platformsが単位の合計に合わない"),
+            (gains == ({t.from_platform: -t.amount, t.to_platform: t.amount} if t else {}), "transferが媒体の増減に合わない"),
+        ]
+
 
 class ProposalPage(Shape):
     period: Period
@@ -137,6 +238,13 @@ class ProposalPage(Shape):
     plans: list[PlanView]
     no_plan_reason: Optional[Literal["no_data", "not_comparable"]]
 
+    def rules(self):
+        return [
+            (bool(self.plans) == (self.no_plan_reason is None), "配分案か、提案できない理由の片方だけを入れる"),
+            (not self.plans or [p.name for p in self.plans] == ["梅", "竹", "松"], "plansは梅、竹、松の順に入れる"),
+            (all(sum(r.before or 0 for r in p.rows) == self.total_budget for p in self.plans), "total_budgetが合計に合わない"),
+        ]
+
 
 # ---- 適用の確認画面 ----
 class ChangeView(Shape):
@@ -145,6 +253,12 @@ class ChangeView(Shape):
     after: int
     diff: int
     reason: str
+
+    def rules(self):
+        return [
+            (self.diff == self.after - self.before != 0, "diffが変更前と変更後の差に合わない"),
+            (self.unit.status == "ok", "予算を変えられない単位が動いている"),
+        ]
 
 
 class UnchangedView(Shape):
@@ -155,9 +269,10 @@ class UnchangedView(Shape):
 
 class ApplyPage(Shape):
     mode: Literal["apply", "revert"]
+    revert_job_id: Optional[int]
     plan_name: Literal["梅", "竹", "松"]
-    period: Period
-    lookback_days: int
+    period: Optional[Period]
+    lookback_days: Optional[int]
     has_sample: bool
     already_applied: bool
     updates_platform: bool
@@ -169,10 +284,35 @@ class ApplyPage(Shape):
     key: str
     confirmed: str
 
+    def rules(self):
+        revert = self.mode == "revert"
+        fixed = sum(u.budget or 0 for u in self.unchanged)
+        return [
+            (revert == (self.revert_job_id is not None), "revert_job_idは元に戻すときだけ入れる"),
+            (revert == (self.period is None) == (self.lookback_days is None), "期間とルックバックは適用のときだけ入れる"),
+            (self.total_before == sum(c.before for c in self.changes) + fixed, "total_beforeが合計に合わない"),
+            (self.total_after == sum(c.after for c in self.changes) + fixed, "total_afterが合計に合わない"),
+            (self.total_before == self.total_after, "総予算が変わっている"),
+        ]
+
+
+# ---- エラー ----
+class ErrorPage(Shape):
+    code: Literal["invalid_period", "plan_changed", "invalid_operator", "not_revertable"]
+    message: str
+    back: Literal["measurement", "proposal", "history"]
+
 
 PAGES: dict[str, type[Shape]] = {
     "measurement": MeasurementPage,
     "proposal": ProposalPage,
     "apply": ApplyPage,
+    "error": ErrorPage,
 }
-CASES = ("normal", "empty", "unjudged")
+# 画面ごとに用意してある仮のデータ
+CASES: dict[str, tuple[str, ...]] = {
+    "measurement": ("normal", "empty", "unjudged", "not_comparable"),
+    "proposal": ("normal", "empty", "unjudged", "not_comparable", "already_applied"),
+    "apply": ("normal", "empty", "unjudged", "revert"),
+    "error": ("invalid_period", "plan_changed"),
+}
