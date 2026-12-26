@@ -1,11 +1,6 @@
-{% extends "base.html" %}
+{% extends "admin_base.html" %}
 {% block title %}テスト用URL{% endblock %}
-{% block content %}
-<nav>
-  <ul><li><strong>テスト用URL</strong></li></ul>
-  <ul><li><a href="/admin">計測結果へ</a></li></ul>
-</nav>
-
+{% block page %}
 <p>次のURLをInstagramのストーリーズのリンクスタンプなどに貼り、スマホから順番にタップしたあと「購入する」を押すと、接触の流れが記録されます。</p>
 {% for l in links %}
 <article>
@@ -18,4 +13,7 @@
 <p>広告の「URLパラメータ」欄に次を入れると、クリック時に実際のIDが自動で入ります。</p>
 <code class="url">{{ meta_template }}</code>
 <p class="muted">飛び先URLは <code>{{ base }}/lp</code> にしてください。</p>
+{% endblock %}
+{% block next %}
+<a role="button" href="/admin?{{ query }}">購入まで試したら、計測結果を見る</a>
 {% endblock %}

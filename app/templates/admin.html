@@ -1,15 +1,8 @@
-{% extends "base.html" %}
+{% extends "admin_base.html" %}
+{% set step = 1 %}
 {% block title %}計測結果{% endblock %}
-{% block content %}
-<nav>
-  <ul><li><strong>計測結果</strong></li></ul>
-  <ul>
-    <li><a href="/admin/proposal?lookback={{ lookback }}">予算配分の提案</a></li>
-    <li><a href="/admin/history">適用の履歴</a></li>
-    <li><a href="/admin/links">テスト用URL</a></li>
-    <li><a href="/admin/export.csv?lookback={{ lookback }}">CSV書き出し</a></li>
-  </ul>
-</nav>
+{% block page %}
+<p>どの広告が購入につながったかを確認します。確認したら、下のボタンで予算配分の提案へ進みます。</p>
 
 <form method="get" action="/admin" class="grid">
   <label>ルックバック期間（購入前の何日まで数えるか）
@@ -40,7 +33,10 @@
   </tbody>
 </table>
 {% else %}
-<p>まだ広告経由の購入がありません。<a href="/admin/links">テスト用URL</a>から試してください。</p>
+<div class="notice">
+  <strong>{% if touch_count %}広告のクリックはありますが、数えられる購入がまだありません。{% else %}まだ広告のクリックが記録されていません。{% endif %}</strong><br>
+  すぐ試すには、下の「見本データを入れて試す」を押してください。自分でクリックして試すなら、<a href="/admin/links?{{ query }}">テスト用URL</a>を開いて「購入する」まで進みます。{% if touch_count and purchase_count %}ルックバック期間を長くすると、数えられる場合もあります。{% endif %}
+</div>
 {% endif %}
 
 <h2>購入ごとの接触の流れ</h2>
@@ -63,8 +59,14 @@
 {% else %}
 <p>購入はまだありません。</p>
 {% endfor %}
-
-<form method="post" action="/admin/reset" onsubmit="return confirm('接触・購入・広告費・適用の履歴をすべて削除します。よろしいですか？')">
-  <button type="submit" class="outline contrast">デモデータをすべて削除</button>
+{% endblock %}
+{% block next %}
+{% if results %}
+<a role="button" href="/admin/proposal?{{ query }}">次へ：予算配分の提案を見る</a>
+{% else %}
+<form method="post" action="/admin/sample?{{ query }}&amp;back=measurement">
+  <button type="submit">見本データを入れて試す</button>
+  <small>架空の購入43件と広告費を入れます。ad_001〜ad_003の広告費と今の予算は、見本の金額になります。</small>
 </form>
+{% endif %}
 {% endblock %}

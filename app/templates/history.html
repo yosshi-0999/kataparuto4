@@ -1,10 +1,23 @@
-{% extends "base.html" %}
-{% block title %}適用の履歴{% endblock %}
-{% block content %}
-<nav>
-  <ul><li><strong>適用の履歴</strong></li></ul>
-  <ul><li><a href="/admin/proposal">予算配分の提案へ</a></li></ul>
-</nav>
+{% extends "admin_base.html" %}
+{% set step = 3 if done and not done.reverts_id else None %}
+{% set finished = step and done_ok == done_total %}
+{% block title %}{{ '適用の結果' if done and not done.reverts_id else '適用の履歴' }}{% endblock %}
+{% block page %}
+{% if done %}
+{% set action = "元に戻す操作" if done.reverts_id else "適用" %}
+<div class="{{ 'success' if done_ok == done_total else 'notice' }}" role="status">
+  {% if done_ok == done_total %}
+  <strong>「{{ done.plan_name }}」の{{ action }}が完了しました。</strong><br>
+  {% if done.connector == "csv" %}広告の実際の予算は、まだ変わっていません。次に、下の「変更一覧をCSVで書き出す」を押し、CSVを見ながら媒体の管理画面で変更してください。{% else %}変更した内容は、下の表で確認できます。{% endif %}
+  {% elif done_ok %}
+  <strong>「{{ done.plan_name }}」の{{ action }}は、{{ done_total }}件のうち{{ done_ok }}件だけ成功しました。</strong><br>
+  成功しなかった広告を、下の表の「結果」で確認してください。
+  {% else %}
+  <strong>「{{ done.plan_name }}」の{{ action }}は、成功していません。</strong><br>
+  理由を、下の表の「結果」で確認してください。
+  {% endif %}
+</div>
+{% endif %}
 {% for h in history %}
 <article>
   <header>
@@ -27,10 +40,10 @@
   </table>
   </div>
   {% if h.job.connector == "csv" %}<p class="muted">CSVを書き出しただけでは、広告の実際の予算は変わりません。CSVを見ながら媒体の管理画面で変更してください。</p>{% endif %}
-  <a role="button" href="/admin/history/{{ h.job.id }}.csv">変更一覧をCSVで書き出す</a>
-  {% if h.job.id == revertable_id %}<a role="button" class="secondary" href="/admin/history/{{ h.job.id }}/revert">元に戻す</a>{% endif %}
+  <a role="button"{% if not (done and h.job.id == done.id) %} class="secondary outline"{% endif %} href="/admin/history/{{ h.job.id }}.csv">変更一覧をCSVで書き出す</a>
+  {% if h.job.id == revertable_id %}<a role="button" class="secondary outline" href="/admin/history/{{ h.job.id }}/revert?{{ query }}">元に戻す</a>{% endif %}
 </article>
 {% else %}
-<p>まだ適用していません。</p>
+<p class="notice"><strong>まだ適用していません。</strong><br><a href="/admin/proposal?{{ query }}">予算配分の提案</a>で案を選ぶと、適用できます。</p>
 {% endfor %}
 {% endblock %}

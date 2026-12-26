@@ -1,10 +1,13 @@
-{% extends "base.html" %}
-{% block title %}適用できませんでした{% endblock %}
-{% block content %}
-<article>
-  <header><h1>適用できませんでした</h1></header>
-  <p>{{ message }}</p>
-  <p>予算は変わっていません。</p>
-  <p><a href="/admin/proposal">予算配分の提案へ</a> ／ <a href="/admin/history">適用の履歴へ</a></p>
-</article>
+{% extends "admin_base.html" %}
+{% set step = None if reverting else 3 %}
+{% block title %}{{ "元に戻せませんでした" if reverting else "適用できませんでした" }}{% endblock %}
+{% block page %}
+<div class="notice" role="alert"><strong>{{ message }}</strong><br>予算は変わっていません。</div>
+{% endblock %}
+{% block next %}
+{% if reverting %}
+<a role="button" href="/admin/history?{{ query }}">適用の履歴に戻る</a>
+{% else %}
+<a role="button" href="/admin/proposal?{{ query }}">提案に戻って選び直す</a>
+{% endif %}
 {% endblock %}

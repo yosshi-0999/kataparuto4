@@ -209,6 +209,115 @@
         font-size: .75rem;
       }    
     }
+    /* ===== 管理画面の進み具合と、次へ進むボタン ===== */
+
+    .admin-nav h1 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    .admin-nav details.dropdown > summary + ul {
+      left: auto;
+      right: 0;
+    }
+
+    .admin-nav details.dropdown form,
+    .admin-nav details.dropdown button {
+      margin: 0;
+    }
+
+    .steps {
+      display: flex;
+      gap: 8px;
+      padding: 0;
+      margin: 0 0 24px;
+    }
+
+    .steps li {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      margin: 0;
+      padding: 10px 12px;
+      list-style: none;
+      background: var(--adtrace-card);
+      border: 1px solid var(--adtrace-border);
+      border-top: 4px solid #cbd5e1;
+      border-radius: 6px;
+    }
+
+    .steps li.done {
+      border-top-color: #166534;
+    }
+
+    .steps li.current {
+      border-color: #365b9c;
+      font-weight: 700;
+    }
+
+    .step-number {
+      width: 1.6rem;
+      line-height: 1.6rem;
+      text-align: center;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--adtrace-navy);
+      font-weight: 700;
+    }
+
+    .steps li.done .step-number {
+      background: #166534;
+      color: #fff;
+    }
+
+    .steps li.current .step-number {
+      background: #365b9c;
+      color: #fff;
+    }
+
+    .success {
+      border-left: 4px solid #166534;
+      background: #dcfce7;
+      padding: .4rem .6rem;
+    }
+
+    .success, .notice {
+      margin-bottom: 1rem;
+    }
+
+    .plan h3, .plan h3 label {
+      margin: 0;
+    }
+
+    .plan:has(input:checked) {
+      border: 2px solid #365b9c;
+    }
+
+    .next-bar {
+      position: sticky;
+      bottom: 0;
+      z-index: 1;
+      margin-top: 24px;
+      padding: 12px 16px;
+      background: var(--adtrace-card);
+      border: 1px solid var(--adtrace-border);
+      border-radius: 12px 12px 0 0;
+      box-shadow: 0 -2px 8px rgba(24, 43, 69, 0.12);
+    }
+
+    .next-bar, .next-bar form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+    }
+
+    .next-bar form, .next-bar button {
+      width: auto;
+      margin-bottom: 0;
+    }
   </style>
 </head>
 <body>
