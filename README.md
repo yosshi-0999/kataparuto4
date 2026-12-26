@@ -121,6 +121,7 @@ uvicorn app.main:app --reload
 | `/admin/history` | いつ・誰が・どの配分を適用したかの履歴、変更一覧のCSV、元に戻す |
 | `/admin/links` | テスト用URLと、Meta広告のURLパラメータ設定例 |
 | `/admin/preview` | 仮のデータで計測、提案、適用の確認の画面を表示する（開発用。DBは使わない） |
+| `/admin/preview/measurement/normal` | 広告効果ダッシュボード。最終クリックのみのCPAと評価CPAを棒グラフで比較し、評価の逆転や計算不可を表示する（開発用） |
 | `/admin/export.csv` | 要件の取り込み形式（購入ID、接触日時、媒体、広告ID）に、キャンペーンIDと広告セットIDを足して書き出し |
 | `POST /api/touch` | 計測API（あとで他社サイトにJavaScriptタグを入れるとき用） |
 
@@ -182,7 +183,7 @@ app/
 ├ models.py       Touch（接触）、Purchase（購入）、AdBudget（広告費）、CurrentBudget（今の予算）、ApplyJob・ApplyItem（適用の履歴）のテーブル
 ├ db.py           DB接続（DATABASE_URL で切り替え）
 └ templates/
-tests/            計算ロジックと通しの動作のテスト
+tests/            計算ロジック、通しの動作、CPA比較グラフの表示テスト
 docs/             チーム向けの説明ページ（HTML）
 ```
 
