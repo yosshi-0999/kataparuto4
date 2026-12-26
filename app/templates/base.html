@@ -18,6 +18,197 @@
     td.text { min-width: 16rem; }
     td.unit { min-width: 9rem; }
     .notice { border-left: 4px solid #d9a400; background: rgba(217, 164, 0, .12); padding: .4rem .6rem; }
+        /* ===== AdTrace 共通デザイン ===== */
+
+    :root {
+      --adtrace-navy: #182b45;
+      --adtrace-blue: #5278ce;
+      --adtrace-bg: #f1f5f9;
+      --adtrace-card: #ffffff;
+      --adtrace-text: #1e293b;
+      --adtrace-border: #e2e8f0;
+    }
+
+    html {
+      background-color: var(--adtrace-bg);
+    }
+
+    body {
+      margin: 0;
+      color: var(--adtrace-text);
+      font-family: "Noto Sans JP", "Yu Gothic",
+                   sans-serif;
+    }
+
+    main.container {
+      width: 100%;
+      max-width: 1440px;
+      padding: 32px;
+    }
+
+    h1, h2, h3 {
+      color: var(--adtrace-navy);
+    }
+
+    article {
+      background: var(--adtrace-card);
+      border: 1px solid var(--adtrace-border);
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(24, 43, 69, 0.04);
+    }
+
+    th {
+      background-color: #f8fafc;
+      color: var(--adtrace-navy);
+    }
+
+    @media (max-width: 768px) {
+      main.container {
+        padding: 16px;
+      }
+    }
+        /* ===== KPIカード ===== */
+
+    .dashboard-title {
+      font-size: 1.8rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .kpi-card {
+      background: var(--adtrace-card);
+      border: 1px solid var(--adtrace-border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(24, 43, 69, 0.04);
+    }
+
+    .kpi-label {
+      color: #64748b;
+      font-size: .85rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      color: var(--adtrace-navy);
+      font-size: 1.8rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-value span {
+      font-size: .85rem;
+      font-weight: 500;
+    }
+
+    .kpi-description {
+      color: #64748b;
+      font-size: .7rem;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 1000px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+        /* ===== CPA比較グラフ ===== */
+
+    .cpa-chart {
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+
+    .cpa-chart h2 {
+      font-size: 1.3rem;
+      margin-bottom: 8px;
+    }
+
+    .cpa-group {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--adtrace-border);
+    }
+
+    .cpa-group:last-child {
+      border-bottom: none;
+    }
+
+    .cpa-name {
+      margin-bottom: 16px;
+      color: var(--adtrace-navy);
+    }
+
+    .cpa-bar-label {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      font-size: .8rem;
+      margin-bottom: 6px;
+    }
+
+    .cpa-track {
+      width: 100%;
+      height: 20px;
+      background: #f1f5f9;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .cpa-bar {
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .cpa-last {
+      background: #94a3b8;
+    }
+
+    .cpa-evaluated {
+      background: #365b9c;
+    }
+
+    .cpa-inversion {
+      font-size: .8rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 6px;
+      margin-top: 12px;
+    }
+
+    .cpa-inversion.undervalued {
+      color: #166534;
+      background: #dcfce7;
+    }
+
+    .cpa-inversion.overvalued {
+      color: #92400e;
+      background: #fef3c7;
+    }
+
+    @media (max-width: 480px) {
+      .cpa-chart {
+        padding: 16px;
+      }
+
+      .cpa-bar-label {
+        font-size: .75rem;
+      }    
+    }
   </style>
 </head>
 <body>
