@@ -48,7 +48,42 @@ def test_cpa_chart(case):
     # 計算できないCPAの棒を表示していないか
     assert len(widths) == len(values)
 
-    # 評価の逆転が表示されているか
-    for unit in page.units:
-        if unit.inversion:
-            assert f'class="cpa-inversion {unit.inversion}"' in html
+        # 広告単位ごとに表示内容を確認する
+    groups = html.split('class="cpa-group"')[1:]
+
+    for unit, group in zip(page.units, groups):
+        # CPAの表示金額が元データと一致するか
+        labels = re.findall(
+            r'class="cpa-bar-label".*?<strong>(.*?)</strong>',
+            group,
+            re.S,
+        )
+
+        expected_labels = [
+            "計算できない" if value is None else f"{value:,.0f}円"
+            for value in (unit.last_click_cpa, unit.cpa)
+        ]
+
+        assert [label.strip() for label in labels] == expected_labels
+
+        # 評価の逆転メッセージが正しいか
+        messages = re.findall(
+            r'class="cpa-inversion [^"]+">(.*?)</div>',
+            group,
+            re.S,
+        )
+
+        if unit.inversion == "undervalued":
+            assert len(messages) == 1
+
+            if unit.last_click == 0:
+                assert "最後だけだと0件に見えるが、実際は良い" in messages[0]
+            else:
+                assert "最後だけだと悪く見えるが、実際は良い" in messages[0]
+
+        elif unit.inversion == "overvalued":
+            assert len(messages) == 1
+            assert "最後だけだと良く見えるが、実際は悪い" in messages[0]
+
+        else:
+            assert not messages

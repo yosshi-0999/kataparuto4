@@ -100,7 +100,12 @@
 
     {% if r.inversion %}
     <div class="cpa-inversion {{ r.inversion }}">
-      評価の逆転：{{ inversions[r.inversion] }}
+      評価の逆転：
+      {% if r.inversion == "undervalued" and r.last_click == 0 %}
+        最後だけだと0件に見えるが、実際は良い
+      {% else %}
+        {{ inversions[r.inversion] }}
+      {% endif %}
     </div>
     {% endif %}
 
