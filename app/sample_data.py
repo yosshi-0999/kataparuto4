@@ -1,10 +1,11 @@
 """松竹梅の提案を試すための見本データ（架空）。訪問者IDと注文IDは必ず sample- で始まる。"""
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from sqlmodel import Session, delete, select
 
 from app.ads import SAMPLE_ADS
-from app.models import AdBudget, CurrentBudget, Purchase, Touch, utcnow
+from app.models import AdBudget, CurrentBudget, Purchase, Touch, as_utc
+from app.period import JST, DateRange, today_jst
 
 PREFIX = "sample-"
 
@@ -26,11 +27,12 @@ def load_sample(session: Session) -> None:
     session.exec(delete(Purchase).where(Purchase.visitor_id.startswith(PREFIX)))
 
     ads = {ad_id: (source, camp, adset) for source, camp, adset, ad_id, _ in SAMPLE_ADS}
-    now = utcnow()
+    # 期間を指定しないと昨日までを集計するので、昨日の終わりからさかのぼって購入を並べる
+    midnight = as_utc(datetime.combine(today_jst(), time.min, tzinfo=JST))
     paths = [path for path, count in _JOURNEYS for _ in range(count)]
     for n, path in enumerate(paths):
         key = f"{PREFIX}{n:03d}"
-        bought_at = now - timedelta(hours=3 * n + 1)
+        bought_at = midnight - timedelta(hours=3 * n + 1)
         session.add(Purchase(order_id=key, visitor_id=key, purchased_at=bought_at))
         for i, ad_id in enumerate(path):
             source, camp, adset = ads[ad_id]
@@ -48,5 +50,7 @@ def load_sample(session: Session) -> None:
     session.commit()
 
 
-def count_sample(session: Session) -> int:
-    return len(session.exec(select(Purchase.id).where(Purchase.visitor_id.startswith(PREFIX))).all())
+def count_sample(session: Session, period: DateRange) -> int:
+    """期間内の見本の購入数。"""
+    dates = session.exec(select(Purchase.purchased_at).where(Purchase.visitor_id.startswith(PREFIX)))
+    return sum(period.contains(as_utc(at)) for at in dates)

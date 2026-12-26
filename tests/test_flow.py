@@ -8,6 +8,13 @@ from app.ads import SAMPLE_ADS, ad_css
 from app.db import engine
 from app.main import app
 from app.models import Touch, utcnow
+from app.period import today_jst
+
+
+def recent():
+    """今の購入は、期間を指定しないと数えない（昨日までのため）。昨日から今日までを指定する。"""
+    today = today_jst()
+    return {"start": str(today - timedelta(days=1)), "end": str(today)}
 
 
 def test_click_click_buy_flow():
@@ -27,11 +34,11 @@ def test_click_click_buy_flow():
         r = client.post("/buy", follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"].startswith("/thanks?order=")
 
-        page = client.get("/admin").text
+        page = client.get("/admin", params=recent()).text
         assert "購入 <strong>1</strong> 件" in page
         assert "接触 <strong>2</strong> 件" in page
 
-        csv_text = client.get("/admin/export.csv").content.decode("utf-8-sig")
+        csv_text = client.get("/admin/export.csv", params=recent()).content.decode("utf-8-sig")
         lines = csv_text.strip().splitlines()
         assert lines[0].startswith("購入ID,接触日時,媒体,広告ID")
         assert [line.split(",")[3] for line in lines[1:]] == ["ad_001", "ad_003"]
@@ -43,9 +50,9 @@ def test_only_repeat_of_the_previous_ad_is_skipped():
         for ad in ("ad_001", "ad_001", "ad_002", "ad_001", "ad_001"):
             client.get(f"/lp?utm_source=instagram&utm_content={ad}")
         client.post("/buy")
-        lines = client.get("/admin/export.csv").content.decode("utf-8-sig").splitlines()[1:]
+        lines = client.get("/admin/export.csv", params=recent()).content.decode("utf-8-sig").splitlines()[1:]
         assert [line.split(",")[3] for line in lines] == ["ad_001", "ad_002", "ad_001"]
-        assert "ad_001：決め手" in client.get("/admin").text
+        assert "ad_001：決め手" in client.get("/admin", params=recent()).text
 
 
 def test_same_ad_is_recorded_again_after_30_minutes():
@@ -58,7 +65,7 @@ def test_same_ad_is_recorded_again_after_30_minutes():
             session.add(touch)
             session.commit()
         client.get("/lp?utm_source=instagram&utm_content=ad_001")
-        assert "接触 <strong>2</strong> 件" in client.get("/admin").text
+        assert "接触 <strong>2</strong> 件" in client.get("/admin", params=recent()).text
 
 
 def test_each_sample_ad_has_its_own_color_on_lp():
