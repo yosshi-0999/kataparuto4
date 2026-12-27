@@ -1,8 +1,8 @@
 """選んだ配分の適用、履歴、元に戻す処理。
 
 - 適用の前に必ず確認画面を通す。確認した内容と、適用する時点の内容が違えば適用しない
-- 適用は1回ごとに ApplyJob、広告ごとに ApplyItem として残す
-- 成功した広告だけ「今の予算」を更新する。一部が失敗しても、ほかの広告の結果は残る
+- 適用は1回ごとに ApplyJob、予算の単位ごとに ApplyItem として残す
+- 成功した単位だけ「今の予算」を更新する。一部が失敗しても、ほかの単位の結果は残る
 - 元に戻せるのは、まだ戻していない適用のうち最も新しいもの。古いものは新しい順に戻す
 """
 import hashlib
@@ -13,7 +13,7 @@ from typing import Optional
 from sqlmodel import Session, select
 
 from app.connectors import BudgetApplier, BudgetChange, ChangeResult
-from app.models import ApplyItem, ApplyJob, CurrentBudget, Touch
+from app.models import ApplyItem, ApplyJob, CurrentBudget
 from app.proposal import Plan
 
 MAX_OPERATOR_LEN = 50
@@ -26,33 +26,17 @@ class ApplyError(Exception):
     """適用できない理由を、利用者に見せる文で持つ。"""
 
 
-def current_budgets(session: Session) -> dict[tuple[str, str], int]:
-    return {(b.source, b.ad_id): b.amount for b in session.exec(select(CurrentBudget))}
+def current_budgets(session: Session) -> dict[str, int]:
+    return {b.unit.key: b.amount for b in session.exec(select(CurrentBudget))}
 
 
-def plan_changes(session: Session, plan: Plan) -> list[BudgetChange]:
-    changes = []
-    for r in plan.rows:
-        if r.diff == 0:
-            continue
-        # 予算を変える単位（キャンペーン・広告セット）を探せるよう、最後の接触のIDを添える
-        t = session.exec(
-            select(Touch)
-            .where(Touch.source == r.ad.source, Touch.ad_id == r.ad.ad_id)
-            .order_by(Touch.landed_at.desc())
-        ).first()
-        changes.append(
-            BudgetChange(
-                r.ad.source, r.ad.ad_id, r.ad.budget, r.new_budget,
-                t.campaign_id if t else None, t.adset_id if t else None,
-            )
-        )
-    return changes
+def plan_changes(plan: Plan) -> list[BudgetChange]:
+    return [BudgetChange(r.item.unit, r.item.budget, r.new_budget) for r in plan.rows if r.diff]
 
 
 def digest(changes: list[BudgetChange]) -> str:
     """確認画面で見た内容と同じかを確かめるための値。"""
-    rows = sorted([c.source, c.ad_id, c.before, c.after] for c in changes)
+    rows = sorted([c.unit.key, c.before, c.after] for c in changes)
     return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
 
 
@@ -78,12 +62,12 @@ def revert_changes(session: Session, job: ApplyJob) -> list[BudgetChange]:
     for i in items_of(session, job):
         if i.status != DONE:
             continue
-        amount = now.get((i.source, i.ad_id))
+        amount = now.get(i.unit.key)
         if amount == i.before:
             continue  # 前回の「元に戻す」が一部だけ成功していた場合
         if amount != i.after:
-            raise ApplyError(f"{i.ad_id} の予算が適用後に変わっているため、元に戻せません。")
-        changes.append(BudgetChange(i.source, i.ad_id, i.after, i.before, i.campaign_id, i.adset_id))
+            raise ApplyError(f"{i.unit_id} の予算が適用後に変わっているため、元に戻せません。")
+        changes.append(BudgetChange(i.unit, i.after, i.before))
     if not changes:
         raise ApplyError("元に戻す変更がありません。")
     return changes
@@ -115,7 +99,7 @@ def run_job(
     session.flush()
     items = [
         ApplyItem(
-            job_id=job.id, source=c.source, ad_id=c.ad_id, campaign_id=c.campaign_id, adset_id=c.adset_id,
+            job_id=job.id, platform=c.unit.platform, unit_id=c.unit.unit_id, campaign_id=c.unit.campaign_id,
             before=c.before, after=c.after, status=WAITING,
         )
         for c in changes
@@ -136,7 +120,10 @@ def run_job(
         item.message = r.message
         session.add(item)
         if r.ok:
-            session.merge(CurrentBudget(source=c.source, ad_id=c.ad_id, amount=c.after))
+            u = c.unit
+            session.merge(
+                CurrentBudget(platform=u.platform, unit_id=u.unit_id, campaign_id=u.campaign_id, amount=c.after)
+            )
     if reverts and all(r.ok for r in results):
         reverts.reverted = True
         session.add(reverts)

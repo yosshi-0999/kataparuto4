@@ -81,14 +81,20 @@ def sort_touches(touches: Iterable[TouchPoint]) -> list[TouchPoint]:
     return sorted(touches, key=lambda t: (t.at, t.source, t.ad_id))
 
 
-def credit(touches: Iterable[TouchPoint]) -> dict[AdKey, tuple[float, float]]:
-    """1件の購入の接触から、広告ごとの (認知, 決め手) の件数を返す。"""
+def credited_touches(touches: Iterable[TouchPoint]) -> list[tuple[TouchPoint, float, float, int]]:
+    """1件の購入で件数が付く接触を、(接触, 認知, 決め手, 最後だけで数えた件数) で返す。中間の接触は含まない。"""
     ordered = sort_touches(touches)
     if not ordered:
-        return {}
+        return []
+    return [(ordered[0], AWARENESS_SHARE, 0.0, 0), (ordered[-1], 0.0, DECISIVE_SHARE, 1)]
+
+
+def credit(touches: Iterable[TouchPoint]) -> dict[AdKey, tuple[float, float]]:
+    """1件の購入の接触から、広告ごとの (認知, 決め手) の件数を返す。"""
     result: dict[AdKey, list[float]] = defaultdict(lambda: [0.0, 0.0])
-    result[ordered[0].key][0] += AWARENESS_SHARE
-    result[ordered[-1].key][1] += DECISIVE_SHARE
+    for t, awareness, decisive, _ in credited_touches(touches):
+        result[t.key][0] += awareness
+        result[t.key][1] += decisive
     return {k: (v[0], v[1]) for k, v in result.items()}
 
 

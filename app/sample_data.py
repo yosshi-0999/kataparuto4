@@ -4,7 +4,7 @@ from datetime import datetime, time, timedelta
 from sqlmodel import Session, delete, select
 
 from app.ads import SAMPLE_ADS
-from app.models import AdBudget, CurrentBudget, Purchase, Touch, as_utc
+from app.models import CurrentBudget, Purchase, Touch, UnitSpend, as_utc
 from app.period import JST, DateRange, today_jst
 
 PREFIX = "sample-"
@@ -18,7 +18,8 @@ _JOURNEYS = [
     (["ad_002"], 5),
     (["ad_003"], 6),
 ]
-_BUDGETS = {"ad_001": 300_000, "ad_002": 300_000, "ad_003": 400_000}
+# 広告セットごとの広告費
+_BUDGETS = {"adset_001": 300_000, "adset_002": 300_000, "adset_003": 400_000}
 
 
 def load_sample(session: Session) -> None:
@@ -43,10 +44,11 @@ def load_sample(session: Session) -> None:
                 )
             )
 
-    for ad_id, amount in _BUDGETS.items():
-        source = ads[ad_id][0]
-        session.merge(AdBudget(source=source, ad_id=ad_id, amount=amount))
-        session.exec(delete(CurrentBudget).where(CurrentBudget.source == source, CurrentBudget.ad_id == ad_id))
+    for _, camp, adset, _, _ in SAMPLE_ADS:
+        session.merge(UnitSpend(platform="meta", unit_id=adset, campaign_id=camp, amount=_BUDGETS[adset]))
+        session.exec(
+            delete(CurrentBudget).where(CurrentBudget.platform == "meta", CurrentBudget.unit_id == adset)
+        )
     session.commit()
 
 

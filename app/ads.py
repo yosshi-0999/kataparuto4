@@ -1,4 +1,4 @@
-"""デモ用の広告と、広告ごとの表示色。どの画面でも同じ広告は同じ色になる。"""
+"""デモ用の広告と、広告や予算の単位ごとの表示色。どの画面でも同じものは同じ色になる。"""
 import zlib
 
 # (媒体, キャンペーンID, 広告セットID, 広告ID, 説明)
@@ -15,6 +15,8 @@ _SAMPLE_COLORS = {
     "ad_002": ("#f5b400", "#111111"),  # 黄
     "ad_003": ("#c2185b", "#ffffff"),  # ピンク
 }
+# 見本の広告セットは、中の広告と同じ色にする
+_SAMPLE_COLORS.update({adset: _SAMPLE_COLORS[ad_id] for _, _, adset, ad_id, _ in SAMPLE_ADS})
 # 見本以外の広告には、広告IDから決まる色を割り当てる（広告が多いと色が重なることがある）
 _OTHER_COLORS = [
     ("#0f766e", "#ffffff"),
@@ -26,6 +28,6 @@ _OTHER_COLORS = [
 
 
 def ad_css(ad_id: str) -> str:
-    """広告IDに対応する色を、style属性に入れられる形で返す。"""
+    """広告IDか単位のIDに対応する色を、style属性に入れられる形で返す。"""
     bg, fg = _SAMPLE_COLORS.get(ad_id) or _OTHER_COLORS[zlib.crc32(ad_id.encode()) % len(_OTHER_COLORS)]
     return f"background:{bg};color:{fg}"

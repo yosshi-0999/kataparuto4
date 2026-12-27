@@ -3,7 +3,116 @@
 {% set inversions = {"undervalued": "最後だけだと悪く見えるが、実際は良い", "overvalued": "最後だけだと良く見えるが、実際は悪い"} %}
 {% set roles = {"awareness": "認知", "decisive": "決め手", "both": "認知・決め手", "middle": "中間（0件）"} %}
 {% block page %}
-<p>購入 <strong>{{ page.purchase_count }}</strong> 件（広告経由 {{ page.ad_purchase_count }} 件、広告経由でない {{ page.no_touch_count }} 件）／ 接触 {{ page.touch_count }} 件</p>
+<h1 class="dashboard-title">広告効果ダッシュボード</h1>
+
+<div class="kpi-grid">
+
+  <div class="kpi-card">
+    <div class="kpi-label">総購入数</div>
+    <div class="kpi-value">
+      {{ page.purchase_count }} <span>件</span>
+    </div>
+    <div class="kpi-description">
+      期間内の購入件数
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-label">広告経由の購入</div>
+    <div class="kpi-value">
+      {{ page.ad_purchase_count }} <span>件</span>
+    </div>
+    <div class="kpi-description">
+      広告経由でない購入：{{ page.no_touch_count }}件
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-label">広告接触数</div>
+    <div class="kpi-value">
+      {{ page.touch_count }} <span>件</span>
+    </div>
+    <div class="kpi-description">
+      期間内の広告接触
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-label">平均評価CPA</div>
+    <div class="kpi-value">
+      {{ parts.cpa(page.average_cpa) }}
+    </div>
+    <div class="kpi-description">
+      購入1件あたりの広告費
+    </div>
+  </div>
+
+</div>
+{% if page.units %}
+<article class="cpa-chart">
+  <h2>広告の費用対効果の比較</h2>
+  <p class="muted">
+    CPAとは、購入1件あたりの広告費です。
+    低いほど費用対効果が良いことを示します。
+  </p>
+
+  {% set ns = namespace(max_cpa=1) %}
+  {% for r in page.units %}
+    {% set ns.max_cpa = [
+      ns.max_cpa,
+      r.cpa or 0,
+      r.last_click_cpa or 0
+    ] | max %}
+  {% endfor %}
+
+  {% for r in page.units %}
+  <div class="cpa-group">
+
+    <div class="cpa-name">
+      {{ parts.unit(r.unit) }}
+    </div>
+
+    <div class="cpa-bar-label">
+      <span>最終クリックのみのCPA</span>
+      <strong>{{ parts.cpa(r.last_click_cpa) }}</strong>
+    </div>
+
+    {% if r.last_click_cpa is not none %}
+    <div class="cpa-track">
+      <div class="cpa-bar cpa-last"
+        style="width: {{ r.last_click_cpa / ns.max_cpa * 100 }}%">
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="cpa-bar-label">
+      <span>認知・決め手を含めたCPA</span>
+      <strong>{{ parts.cpa(r.cpa) }}</strong>
+    </div>
+
+    {% if r.cpa is not none %}
+    <div class="cpa-track">
+      <div class="cpa-bar cpa-evaluated"
+        style="width: {{ r.cpa / ns.max_cpa * 100 }}%">
+      </div>
+    </div>
+    {% endif %}
+
+    {% if r.inversion %}
+    <div class="cpa-inversion {{ r.inversion }}">
+      評価の逆転：
+      {% if r.inversion == "undervalued" and r.last_click == 0 %}
+        最後だけだと0件に見えるが、実際は良い
+      {% else %}
+        {{ inversions[r.inversion] }}
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+  {% endfor %}
+</article>
+{% endif %}
 <h2>予算の単位ごとの結果</h2>
 {% if page.units %}
 <p>平均の評価CPA：{{ parts.cpa(page.average_cpa) }} ／ 最後だけで数えた平均：{{ parts.cpa(page.average_last_click_cpa) }}</p>
