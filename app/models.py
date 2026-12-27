@@ -1,5 +1,5 @@
 """テーブル定義。日時はすべてタイムゾーン付きのUTCで保存し、表示時に日本時間へ変換する。"""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from sqlmodel import Field, SQLModel
@@ -58,6 +58,17 @@ class UnitSpend(HasUnit, SQLModel, table=True):
     campaign_id: Optional[str] = None
     amount: int
 
+class DailySpend(HasUnit, SQLModel, table=True):
+    """1日ごとの広告費（円）。CSVから取り込む。同じ日と単位は1件だけで、取り込み直すと上書きする。"""
+
+    __tablename__ = "daily_spend"
+
+    day: date = Field(primary_key=True)  # 日本時間の日付
+    platform: str = Field(primary_key=True)  # google / meta
+    unit_id: str = Field(primary_key=True)  # GoogleはキャンペーンID、Metaは広告セットID
+    campaign_id: Optional[str] = None
+    name: Optional[str] = None  # キャンペーンか広告セットの名前。CSVで空なら None
+    amount: int
 
 class CurrentBudget(HasUnit, SQLModel, table=True):
     """適用したあとの「今の予算」（円）。計測した期間の広告費とは分けて持つ。"""
