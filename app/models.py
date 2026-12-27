@@ -44,20 +44,10 @@ class HasUnit:
 
     @property
     def unit(self) -> Unit:
-        return make_unit(self.platform, self.unit_id, self.campaign_id)
+        return make_unit(self.platform, self.unit_id, self.campaign_id, getattr(self, "name", None))
 
 
-# 予算を広告ごとに持っていたころの表（adbudget など）とは列が違うので、別の名前の表にする
-class UnitSpend(HasUnit, SQLModel, table=True):
-    """単位ごとの広告費（円）。一度も適用していない単位では、これを「今の予算」とみなす。"""
-
-    __tablename__ = "unit_spend"
-
-    platform: str = Field(primary_key=True)  # google / meta
-    unit_id: str = Field(primary_key=True)  # GoogleはキャンペーンID、Metaは広告セットID
-    campaign_id: Optional[str] = None
-    amount: int
-
+# 前の表（adbudget、unit_spend など）とは、列や金額の単位（期間の合計か1日あたりか）が違うので、別の名前の表にする
 class DailySpend(HasUnit, SQLModel, table=True):
     """1日ごとの広告費（円）。CSVから取り込む。同じ日と単位は1件だけで、取り込み直すと上書きする。"""
 
@@ -70,10 +60,11 @@ class DailySpend(HasUnit, SQLModel, table=True):
     name: Optional[str] = None  # キャンペーンか広告セットの名前。CSVで空なら None
     amount: int
 
-class CurrentBudget(HasUnit, SQLModel, table=True):
-    """適用したあとの「今の予算」（円）。計測した期間の広告費とは分けて持つ。"""
 
-    __tablename__ = "unit_current_budget"
+class CurrentBudget(HasUnit, SQLModel, table=True):
+    """適用したあとの「今の予算」（1日あたりの円）。計測した期間の広告費とは分けて持つ。"""
+
+    __tablename__ = "daily_current_budget"
 
     platform: str = Field(primary_key=True)
     unit_id: str = Field(primary_key=True)
@@ -84,7 +75,7 @@ class CurrentBudget(HasUnit, SQLModel, table=True):
 class ApplyJob(SQLModel, table=True):
     """適用（または元に戻す操作）1回分の記録。"""
 
-    __tablename__ = "unit_apply_job"
+    __tablename__ = "daily_apply_job"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     key: str = Field(index=True, unique=True)  # 二重適用を防ぐキー
@@ -97,12 +88,12 @@ class ApplyJob(SQLModel, table=True):
 
 
 class ApplyItem(HasUnit, SQLModel, table=True):
-    """適用1回の中の、単位ごとの変更と結果。"""
+    """適用1回の中の、単位ごとの変更と結果。before と after は1日あたりの円。"""
 
-    __tablename__ = "unit_apply_item"
+    __tablename__ = "daily_apply_item"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    job_id: int = Field(index=True, foreign_key="unit_apply_job.id")
+    job_id: int = Field(index=True, foreign_key="daily_apply_job.id")
     platform: str
     unit_id: str
     campaign_id: Optional[str] = None

@@ -4,8 +4,8 @@ from datetime import datetime, time, timedelta
 from sqlmodel import Session, delete, select
 
 from app.ads import SAMPLE_ADS
-from app.models import CurrentBudget, Purchase, Touch, UnitSpend, as_utc
-from app.period import JST, DateRange, today_jst
+from app.models import CurrentBudget, DailySpend, Purchase, Touch, as_utc
+from app.period import DEFAULT_PERIOD_DAYS, JST, DateRange, today_jst
 
 PREFIX = "sample-"
 
@@ -18,8 +18,25 @@ _JOURNEYS = [
     (["ad_002"], 5),
     (["ad_003"], 6),
 ]
-# 広告セットごとの広告費
-_BUDGETS = {"adset_001": 300_000, "adset_002": 300_000, "adset_003": 400_000}
+# 広告セットごとの、名前と1日あたりの広告費
+_SPENDS = {
+    "adset_001": ("ブランド動画", 10_000),
+    "adset_002": ("商品紹介", 10_000),
+    "adset_003": ("期間限定セール", 13_000),
+}
+
+
+def sample_spend() -> list[DailySpend]:
+    """見本の広告費。期間を指定しないときの30日間（昨日まで）と、今日の分。"""
+    today = today_jst()
+    return [
+        DailySpend(
+            day=today - timedelta(days=ago), platform="meta", unit_id=adset, campaign_id=camp,
+            name=_SPENDS[adset][0], amount=_SPENDS[adset][1],
+        )
+        for ago in range(DEFAULT_PERIOD_DAYS, -1, -1)
+        for _, camp, adset, _, _ in SAMPLE_ADS
+    ]
 
 
 def load_sample(session: Session) -> None:
@@ -44,8 +61,9 @@ def load_sample(session: Session) -> None:
                 )
             )
 
-    for _, camp, adset, _, _ in SAMPLE_ADS:
-        session.merge(UnitSpend(platform="meta", unit_id=adset, campaign_id=camp, amount=_BUDGETS[adset]))
+    for row in sample_spend():
+        session.merge(row)
+    for _, _, adset, _, _ in SAMPLE_ADS:
         session.exec(
             delete(CurrentBudget).where(CurrentBudget.platform == "meta", CurrentBudget.unit_id == adset)
         )

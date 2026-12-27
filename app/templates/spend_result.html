@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}広告費の取り込み{% endblock %}
+{% block content %}
+<article>
+  {% if page.saved_rows %}
+  <header><h1>広告費を取り込みました</h1></header>
+  <p>{{ page.period.start }}〜{{ page.period.end }}の、{{ page.unit_count }}単位、{{ page.saved_rows }}件を保存しました。</p>
+  <p><a role="button" href="/admin/proposal?start={{ page.period.start }}&amp;end={{ page.period.end }}">この期間で提案を見る</a></p>
+  {% else %}
+  <header><h1>取り込めませんでした</h1></header>
+  <p>間違いが{{ page.error_count }}件あります。直してから、もう一度取り込んでください。<strong>1行も保存していません。</strong></p>
+  <ul>
+    {% for e in page.errors %}<li>{% if e.line %}{{ e.line }}行目：{% endif %}{{ e.message }}</li>{% endfor %}
+  </ul>
+  {% if page.error_count > page.errors|length %}<p>最初の{{ page.errors|length }}件だけを表示しています。</p>{% endif %}
+  {% endif %}
+  <p><a href="/admin/proposal">予算配分の提案へ戻る</a></p>
+</article>
+{% endblock %}
