@@ -81,7 +81,7 @@ def client():
 
 def buy(*groups):
     """groups は (件数, 媒体, キャンペーンID, 広告セットID, 広告ID)。1クリックで購入した記録を入れる。"""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc) - timedelta(days=2)  # 期間を指定しないと昨日までを数えるため
     with Session(engine) as s:
         for g, (count, source, campaign, adset, ad) in enumerate(groups):
             for n in range(count):

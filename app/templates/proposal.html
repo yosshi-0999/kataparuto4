@@ -8,10 +8,12 @@
 <nav>
   <ul><li><strong>予算配分の提案（松竹梅）</strong></li></ul>
   <ul>
-    <li><a href="/admin?lookback={{ lookback }}">計測結果へ</a></li>
+    <li><a href="/admin?{{ view.query }}">計測結果へ</a></li>
     <li><a href="/admin/history">適用の履歴</a></li>
   </ul>
 </nav>
+
+<p>期間：{{ view.period.start }}〜{{ view.period.end }}（{{ view.period.days }}日間）　<a href="/admin?{{ view.query }}">期間を変える</a></p>
 
 {% if sample_count %}
 <p><mark>見本データ（架空）の購入 {{ sample_count }} 件を含みます。</mark></p>
@@ -21,7 +23,7 @@
 <p class="muted">評価CPAは「広告費 ÷ 配った購入数」です。計測した購入と同じ期間の広告費を入れてください。広告費は、予算を変えられる単位（Googleはキャンペーン、Metaは広告セット）ごとに入れます。まだ適用していない単位では、この額を「今の予算」として扱います（仮）。</p>
 {% if proposal.already_applied %}<p><mark>前に適用した配分が「今の予算」になっています。評価CPAは適用前の計測のままなので、新しい計測結果が出るまでは、重ねて適用しないことをおすすめします。</mark></p>{% endif %}
 {% if proposal.judgements %}
-<form method="post" action="/admin/budgets?lookback={{ lookback }}">
+<form method="post" action="/admin/budgets?{{ view.query }}">
 <div class="overflow-auto">
 <table>
   <thead><tr><th>予算の単位</th><th>広告費（円）</th><th class="num">今の予算</th><th class="num">配った購入数</th><th class="num">評価CPA</th><th class="num">最後だけで数えたCPA</th><th>判定</th></tr></thead>
@@ -87,7 +89,7 @@
     </tbody>
   </table>
   </div>
-  {% if p.moved %}<a role="button" href="/admin/apply?plan={{ p.name|urlencode }}&amp;lookback={{ lookback }}">{{ p.name }}の配分を確認して適用へ</a>{% endif %}
+  {% if p.moved %}<a role="button" href="/admin/apply?plan={{ p.name|urlencode }}&amp;{{ view.query }}">{{ p.name }}の配分を確認して適用へ</a>{% endif %}
 </article>
 {% endfor %}
 <p class="muted">見込みは「新しい予算 ÷ 評価CPA」の単純計算です。予算を増やすと効率が落ちることや、変更直後に媒体の学習がやり直しになることは含みません。予算は、次の確認画面で「適用」を押すまで変わりません。</p>

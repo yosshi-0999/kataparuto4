@@ -6,6 +6,7 @@
   <ul><li><strong>{{ heading }}</strong></li></ul>
   <ul><li><a href="{{ back }}">やめて戻る</a></li></ul>
 </nav>
+{% if view %}<p>期間：{{ view.period.start }}〜{{ view.period.end }}（{{ view.period.days }}日間）</p>{% endif %}
 <p>内容を確認し、名前を入れて「適用」を押してください。まだ何も変わっていません。</p>
 <div class="overflow-auto">
 <table>

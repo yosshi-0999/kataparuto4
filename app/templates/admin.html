@@ -4,20 +4,27 @@
 <nav>
   <ul><li><strong>計測結果</strong></li></ul>
   <ul>
-    <li><a href="/admin/proposal?lookback={{ lookback }}">予算配分の提案</a></li>
+    <li><a href="/admin/proposal?{{ view.query }}">予算配分の提案</a></li>
     <li><a href="/admin/history">適用の履歴</a></li>
     <li><a href="/admin/links">テスト用URL</a></li>
-    <li><a href="/admin/export.csv?lookback={{ lookback }}">CSV書き出し</a></li>
+    <li><a href="/admin/export.csv?{{ view.query }}">CSV書き出し</a></li>
   </ul>
 </nav>
 
 <form method="get" action="/admin" class="grid">
+  <label>開始日
+    <input type="date" name="start" value="{{ view.period.start }}" required>
+  </label>
+  <label>終了日
+    <input type="date" name="end" value="{{ view.period.end }}" required>
+  </label>
   <label>ルックバック期間（購入前の何日まで数えるか）
-    <input type="number" name="lookback" value="{{ lookback }}" min="1" max="365">
+    <input type="number" name="lookback" value="{{ view.lookback }}" min="1" max="365">
   </label>
   <div><br><button type="submit" class="secondary">再計算</button></div>
 </form>
 
+<p>期間：{{ view.period.start }}〜{{ view.period.end }}（{{ view.period.days }}日間）</p>
 <p>購入 <strong>{{ purchase_count }}</strong> 件（うち広告経由でない購入 {{ no_touch }} 件）／ 接触 <strong>{{ touch_count }}</strong> 件</p>
 
 {% if sample_count %}<p><mark>見本データ（架空）の購入 {{ sample_count }} 件を含みます。</mark></p>{% endif %}
@@ -25,6 +32,7 @@
 <h2>広告ごとの集計</h2>
 <p class="muted">最初の広告を「認知」、最後の広告を「決め手」として、1件の購入を0.5件ずつ配っています。「最後だけで数えた件数」と比べると、認知の広告が見落とされていることが分かります。</p>
 {% if results %}
+<div class="overflow-auto">
 <table>
   <thead>
     <tr><th>媒体</th><th>広告ID</th><th class="num">認知</th><th class="num">決め手</th><th class="num">配った購入数</th><th class="num">最後だけで数えた件数</th></tr>
@@ -39,6 +47,7 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
 <p>まだ広告経由の購入がありません。<a href="/admin/links">テスト用URL</a>から試してください。</p>
 {% endif %}
