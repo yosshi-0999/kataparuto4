@@ -2,15 +2,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.proposal import DOWN, UNKNOWN, UP, AdInput, propose
+from app.proposal import DOWN, UNKNOWN, UP, UnitInput, propose
+from app.units import make_unit, unit_for
 
 
-def ad(ad_id, budget, purchases):
-    return AdInput("instagram", ad_id, budget, purchases)
+def ad(unit_id, budget, purchases):
+    return UnitInput(make_unit("meta", unit_id), budget, purchases)
 
 
 def budgets(plan):
-    return {r.ad.ad_id: r.new_budget for r in plan.rows}
+    return {r.item.unit.unit_id: r.new_budget for r in plan.rows}
 
 
 def test_three_plans_cut_worst_first_and_keep_total():
@@ -42,6 +43,15 @@ def test_few_purchases_or_missing_budget_is_not_moved():
         assert "NONE" not in budgets(plan)
 
 
+def test_units_that_cannot_be_changed_are_not_moved():
+    unknown, other = unit_for("google", None, None), unit_for("tiktok", "c", "s")
+    p = propose([ad("A", 100_000, 20), ad("B", 100_000, 5), UnitInput(unknown, 90_000, 9), UnitInput(other, 90_000, 9)])
+    assert [(j.verdict, j.reason) for j in p.judgements[2:]] == [(UNKNOWN, "単位が不明"), (UNKNOWN, "対象外の媒体")]
+    assert p.average_cpa == 200_000 / 25  # 平均にも入れない
+    for plan in p.plans:
+        assert all(r.diff == 0 for r in plan.rows if r.item.unit.status != "ok")
+
+
 def test_no_plan_without_difference_or_data():
     assert propose([]).plans == []
     assert propose([ad("A", 100, 10)]).plans == []
@@ -53,7 +63,7 @@ def test_odd_amounts_keep_total_and_floor():
     ads = [ad("A", 100_001, 50), ad("B", 33_333, 17), ad("C", 77_777, 5), ad("D", 55_555, 4)]
     for plan in propose(ads).plans:
         assert sum(budgets(plan).values()) == sum(a.budget for a in ads)
-        assert all(r.new_budget * 2 >= r.ad.budget for r in plan.rows)
+        assert all(r.new_budget * 2 >= r.item.budget for r in plan.rows)
 
 
 def test_sample_to_proposal_page():
@@ -75,11 +85,14 @@ def test_sample_to_proposal_page():
 def test_budget_form_saves_clears_and_rejects_bad_values():
     with TestClient(app) as client:
         client.post("/admin/reset")
-        client.get("/lp?utm_source=instagram&utm_content=ad_001")
-        form = {"source": "instagram", "ad_id": "ad_001"}
+        client.get("/lp?utm_source=instagram&utm_term=s1&utm_content=ad_001")
+        client.get("/lp?utm_source=instagram&utm_content=ad_002")
+        form = {"unit": "meta:adset:s1"}
         client.post("/admin/budgets", data={**form, "amount": "12345"})
         assert 'value="12345"' in client.get("/admin/proposal").text
         assert client.post("/admin/budgets", data={**form, "amount": "-1"}).status_code == 400
         assert client.post("/admin/budgets", data={**form, "amount": "abc"}).status_code == 400
+        for key in ("meta:unknown", "meta:adset:nothing"):  # 予算を変えられない単位と、記録がない単位
+            assert client.post("/admin/budgets", data={"unit": key, "amount": "1"}).status_code == 400
         client.post("/admin/budgets", data={**form, "amount": ""})
         assert "広告費が未入力" in client.get("/admin/proposal").text
