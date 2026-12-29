@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% import "preview/_parts.html" as parts %}
+{% import "_judgement.html" as judged %}
 {% block title %}予算配分の提案{% endblock %}
 {% macro stack(rows, total) %}
 <div class="stack">{% for unit_id, name, amount in rows %}{% if amount %}<div style="width:{{ amount / total * 100 }}%;{{ unit_id|ad_css }}">{{ name }}</div>{% endif %}{% endfor %}</div>
@@ -32,7 +33,7 @@
 {% if proposal.judgements %}
 <div class="overflow-auto">
 <table>
-  <thead><tr><th>予算の単位</th><th class="num">広告費（合計）</th><th class="num">今の予算（1日）</th><th class="num">配った購入数</th><th class="num">評価CPA</th><th class="num">最後だけで数えたCPA</th><th>判定</th></tr></thead>
+  <thead><tr><th>予算の単位</th><th>判定</th><th class="num">広告費（合計）</th><th class="num">今の予算（1日）</th><th class="num">配った購入数</th><th class="num">評価CPA</th><th class="num">最後だけで数えたCPA</th></tr></thead>
   <tbody>
   {% for j in proposal.judgements %}
     <tr>
@@ -41,12 +42,12 @@
           {% for a in counts[j.item.unit.key].ads %}<small>{{ a.source }} / {{ a.ad_id }}：{{ a.credited|num }}件</small><br>{% endfor %}
         </details>{% endif %}
       </td>
+      <td class="{{ "text" if j.unjudged_title or j.inversion }}">{% if j.unjudged_title %}{{ judged.unjudged(j) }}{% else %}{{ j.verdict }}{{ judged.inversion(j) }}{% endif %}</td>
       <td class="num">{{ j.item.spend|yen }}</td>
       <td class="num">{{ j.item.budget|yen }}</td>
       <td class="num">{{ j.item.purchases|num }}</td>
-      <td class="num">{{ j.cpa|yen }}</td>
-      <td class="num">{{ j.last_click_cpa|yen }}</td>
-      <td class="{{ "text" if j.reason else "num" }}">{{ j.verdict }}{% if j.reason %}<br><small>{{ j.reason }}</small>{% endif %}</td>
+      <td class="num">{{ parts.cpa(j.cpa) }}</td>
+      <td class="num">{{ parts.cpa(j.last_click_cpa) }}</td>
     </tr>
   {% endfor %}
   </tbody>
@@ -74,7 +75,7 @@
   <p>動かす額 <strong>1日{{ p.moved|yen }}</strong> ／ 見込みの購入数 <strong>{{ "%.1f"|format(p.expected_total) }} 件（推定）</strong></p>
   <div class="overflow-auto">
   <table>
-    <thead><tr><th>予算の単位</th><th class="num">今の予算（1日）</th><th class="num">新しい予算（1日）</th><th class="num">差</th><th class="num">見込みの購入数（推定）</th></tr></thead>
+    <thead><tr><th>予算の単位</th><th class="num">今の予算（1日）</th><th class="num">新しい予算（1日）</th><th class="num">差</th><th class="num">見込みの購入数（推定）</th><th>理由</th></tr></thead>
     <tbody>
     {% for r in p.rows %}
       <tr>
@@ -83,6 +84,7 @@
         <td class="num"><strong>{{ r.new_budget|yen }}</strong></td>
         <td class="num">{{ "＋" if r.diff > 0 }}{{ r.diff|yen }}</td>
         <td class="num">{{ r.current|round(1)|num }} → {{ "%.1f"|format(r.expected) }}</td>
+        <td class="text"><small>{{ r.reason }}</small></td>
       </tr>
     {% endfor %}
     </tbody>

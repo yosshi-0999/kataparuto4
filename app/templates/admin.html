@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% import "preview/_parts.html" as parts %}
+{% import "_judgement.html" as judged %}
 {% block title %}計測結果{% endblock %}
 {% block content %}
 <nav>
@@ -50,6 +52,26 @@
 </div>
 {% else %}
 <p>まだ広告経由の購入がありません。<a href="/admin/links">テスト用URL</a>から試してください。</p>
+{% endif %}
+
+{% if proposal.judgements %}
+<h2>予算の単位ごとの判定</h2>
+<p class="muted">「最後の広告だけで数えたCPA」と「評価CPA」を、それぞれの平均と比べています。2つの判定が逆になる単位には「逆転」と出ます。{% if proposal.average_cpa %}平均は、最後だけが{{ parts.cpa(proposal.average_last_click_cpa) }}、評価CPAが{{ proposal.average_cpa|yen }}です。{% endif %}</p>
+<div class="overflow-auto">
+<table>
+  <thead><tr><th>予算の単位</th><th class="num">最後だけで数えたCPA</th><th class="num">評価CPA</th><th>判定（最後だけ → 評価CPA）</th></tr></thead>
+  <tbody>
+  {% for j in proposal.judgements %}
+    <tr>
+      <td class="unit">{{ parts.chip(j.item.unit) }}</td>
+      <td class="num">{{ parts.cpa(j.last_click_cpa) }}</td>
+      <td class="num">{{ parts.cpa(j.cpa) }}</td>
+      <td class="text">{% if j.unjudged_title %}{{ judged.unjudged(j) }}{% else %}{{ judged.word(j.last_click_verdict) }} → <strong>{{ judged.word(j.verdict) }}</strong>{{ judged.inversion(j) }}{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
 {% endif %}
 
 <h2>購入ごとの接触の流れ</h2>
