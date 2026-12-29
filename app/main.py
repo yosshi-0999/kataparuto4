@@ -6,6 +6,7 @@
 - /me        自分の訪問者IDと接触履歴（デモ中の確認用）
 - /admin     広告ごとの認知・決め手の集計と、購入ごとの接触の流れ
 - /admin/proposal  松竹梅の予算配分の提案
+- /admin/spend     広告費CSVの取り込みと、見本のCSV
 - /admin/apply     選んだ配分の確認と適用
 - /admin/history   適用の履歴、CSV書き出し、元に戻す
 - /admin/links  テスト用の広告URLを作る
@@ -18,12 +19,12 @@ import secrets
 import uuid
 from collections import defaultdict
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
@@ -53,17 +54,19 @@ from app.attribution import (
     build_journeys,
 )
 from app.connectors import get_applier
-from app.contract import HistoryItem, HistoryJob, HistoryPage, Unit
+from app.contract import HistoryItem, HistoryJob, HistoryPage, Period, SpendImportError, SpendImportPage, Unit
 from app.db import get_session, init_db
-from app.models import ApplyItem, ApplyJob, CurrentBudget, Purchase, Touch, UnitSpend, as_utc
+from app.models import ApplyItem, ApplyJob, CurrentBudget, DailySpend, Purchase, Touch, as_utc
 from app.period import JST, DateRange, PeriodError, parse_period, today_jst
 from app.preview import build_router
 from app.proposal import FLOOR_PERCENT, MIN_PURCHASES, Proposal, UnitInput, propose
-from app.sample_data import count_sample, load_sample
+from app.sample_data import count_sample, load_sample, sample_spend
+from app.spend import summarize
+from app.spend_csv import COLUMNS, MAX_BYTES, SpendRow, parse_spend_csv
 from app.tracking import MAX_PARAM_LEN, TrackingMiddleware, record_touch
-from app.units import UnitCount, collect_units, count_by_unit, unit_for
+from app.units import UnitCount, collect_units, count_by_unit, make_unit, unit_for, with_name
 
-MAX_BUDGET = 1_000_000_000  # 1単位あたりの入力の上限（円）
+ERRORS_SHOWN = 100  # CSVの間違いを画面に渡す件数の上限
 JOURNEYS_SHOWN = 20  # 計測結果に並べる購入の件数
 
 
@@ -205,6 +208,7 @@ def api_touch(body: TouchIn, request: Request, session: Session = Depends(get_se
 def admin(request: Request, view: View = Depends(get_view), session: Session = Depends(get_session)):
     journeys = load_journeys(session, view)
     results, no_touch = attribute(journeys)
+    known = known_units(session)
     touch_count = sum(view.period.contains(as_utc(at)) for at in session.exec(select(Touch.landed_at)))
     return templates.TemplateResponse(
         request,
@@ -213,7 +217,7 @@ def admin(request: Request, view: View = Depends(get_view), session: Session = D
             "journeys": journeys[:JOURNEYS_SHOWN],
             "sample_count": count_sample(session, view.period),
             "results": results,
-            "units": count_by_unit(journeys),
+            "units": [replace(c, unit=with_name(c.unit, known)) for c in count_by_unit(journeys)],
             "no_touch": no_touch,
             "purchase_count": len(journeys),
             "touch_count": touch_count,
@@ -225,7 +229,9 @@ def admin(request: Request, view: View = Depends(get_view), session: Session = D
 # ---- 松竹梅の提案 ----
 def known_units(session: Session) -> dict[str, Unit]:
     """クリック、広告費、今の予算のどれかに記録がある単位。購入につながっていない単位も含む。"""
-    saved = [b.unit for table in (UnitSpend, CurrentBudget) for b in session.exec(select(table))]
+    columns = (DailySpend.platform, DailySpend.unit_id, DailySpend.campaign_id, DailySpend.name)
+    spent = session.exec(select(*columns).group_by(*columns).order_by(func.max(DailySpend.day)))
+    saved = [make_unit(*row) for row in spent] + [b.unit for b in session.exec(select(CurrentBudget))]
     clicked = session.exec(
         select(Touch.source, Touch.campaign_id, Touch.adset_id)
         .group_by(Touch.source, Touch.campaign_id, Touch.adset_id)
@@ -237,13 +243,18 @@ def known_units(session: Session) -> dict[str, Unit]:
 def load_proposal(session: Session, view: View) -> tuple[Proposal, dict[str, UnitCount]]:
     """松竹梅の提案と、単位ごとの件数（中の広告の内訳を含む）を返す。"""
     counts = {c.unit.key: c for c in count_by_unit(load_journeys(session, view))}
-    spends = {b.unit.key: b.amount for b in session.exec(select(UnitSpend))}
+    period = view.period
+    rows = session.exec(select(DailySpend).where(DailySpend.day >= period.start, DailySpend.day <= period.end))
+    spends = summarize(((r.unit.key, r.day, r.amount) for r in rows), period)
     applied = current_budgets(session)
     items = []
     for key, unit in known_units(session).items():
-        c = counts.get(key)
+        c, spend = counts.get(key), spends.get(key)
         items.append(
-            UnitInput(unit, spends.get(key), c.credited if c else 0.0, c.last_click if c else 0, applied.get(key))
+            UnitInput(
+                unit, spend.total if spend else None, c.credited if c else 0.0, c.last_click if c else 0,
+                applied.get(key), period.days, spend.missing if spend else (),
+            )
         )
     return propose(sorted(items, key=lambda i: (-i.purchases, i.unit.key))), counts
 
@@ -251,47 +262,69 @@ def load_proposal(session: Session, view: View) -> tuple[Proposal, dict[str, Uni
 @app.get("/admin/proposal", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
 def admin_proposal(request: Request, view: View = Depends(get_view), session: Session = Depends(get_session)):
     proposal, counts = load_proposal(session, view)
+
+    def label(unit: Unit) -> tuple[str, str]:
+        """帯グラフの (色を決めるID, 表示する名前)。"""
+        return unit.unit_id, unit.name or unit.unit_id
+
     return templates.TemplateResponse(
         request,
         "proposal.html",
         {
             "proposal": proposal,
             "counts": counts,
-            "current_rows": [(j.item.unit.unit_id, j.item.budget or 0) for j in proposal.judgements],
-            "plan_rows": {p.name: [(r.item.unit.unit_id, r.new_budget) for r in p.rows] for p in proposal.plans},
+            "current_rows": [(*label(j.item.unit), j.item.budget or 0) for j in proposal.judgements],
+            "plan_rows": {p.name: [(*label(r.item.unit), r.new_budget) for r in p.rows] for p in proposal.plans},
             "sample_count": count_sample(session, view.period),
             "view": view,
             "floor": FLOOR_PERCENT,
             "min_purchases": MIN_PURCHASES,
-            "max_budget": MAX_BUDGET,
         },
     )
 
 
-@app.post("/admin/budgets", dependencies=[Depends(require_admin)])
-def admin_budgets(
-    unit: list[str] = Form(),
-    amount: list[str] = Form(),
-    view: View = Depends(get_view),
-    session: Session = Depends(get_session),
-):
-    """広告費を保存する。空欄にした単位は未入力に戻す。"""
-    if len(unit) != len(amount):
-        raise HTTPException(status_code=400, detail="入力の数が合いません")
-    known = known_units(session)
-    for key, raw in zip(unit, amount):
-        u = known.get(key)
-        if u is None or u.status != "ok":
-            raise HTTPException(status_code=400, detail="広告費を入力できない単位です")
-        raw = raw.strip()
-        if not raw:
-            session.exec(delete(UnitSpend).where(UnitSpend.platform == u.platform, UnitSpend.unit_id == u.unit_id))
-            continue
-        if not (raw.isascii() and raw.isdigit() and len(raw) <= 10 and int(raw) <= MAX_BUDGET):
-            raise HTTPException(status_code=400, detail=f"広告費は0〜{MAX_BUDGET:,}の整数で入力してください")
-        session.merge(UnitSpend(platform=u.platform, unit_id=u.unit_id, campaign_id=u.campaign_id, amount=int(raw)))
+# ---- 広告費CSVの取り込み ----
+def save_spend(session: Session, rows: list[SpendRow]) -> None:
+    """日ごとの広告費を保存する。同じ日と単位の記録があれば上書きする。"""
+    days = [r.day for r in rows]
+    saved = session.exec(select(DailySpend).where(DailySpend.day >= min(days), DailySpend.day <= max(days)))
+    found = {(s.day, s.platform, s.unit_id): s for s in saved}
+    for r in rows:
+        spend = found.get((r.day, r.platform, r.unit_id)) or DailySpend(day=r.day, platform=r.platform, unit_id=r.unit_id)
+        spend.campaign_id, spend.name, spend.amount = r.campaign_id, r.name, r.amount
+        session.add(spend)
     session.commit()
-    return RedirectResponse(f"/admin/proposal?{view.query}", status_code=303)
+
+
+@app.post("/admin/spend", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+def admin_spend(request: Request, file: UploadFile = File(), session: Session = Depends(get_session)):
+    """広告費CSVを取り込む。1つでも間違いがあれば、1行も保存しない。"""
+    result = parse_spend_csv(file.file.read(MAX_BYTES + 1))  # 大きすぎるファイルは、上限を超えた分まで読まない
+    period = None
+    if result.rows:
+        save_spend(session, result.rows)
+        days = DateRange(min(r.day for r in result.rows), max(r.day for r in result.rows))
+        period = Period(start=days.start, end=days.end, days=days.days)
+    page = SpendImportPage(
+        saved_rows=len(result.rows),
+        unit_count=len({(r.platform, r.unit_id) for r in result.rows}),
+        period=period,
+        error_count=len(result.errors),
+        errors=[SpendImportError(line=e.line, message=e.message) for e in result.errors[:ERRORS_SHOWN]],
+    )
+    return templates.TemplateResponse(
+        request, "spend_result.html", {"page": page}, status_code=400 if result.errors else 200
+    )
+
+
+@app.get("/admin/spend/sample.csv", dependencies=[Depends(require_admin)])
+def admin_spend_sample():
+    """見本の広告費CSV。金額は「見本データを入れる」と同じ。"""
+    return csv_response(
+        "spend_sample.csv",
+        COLUMNS,
+        [[s.day.isoformat(), s.platform, s.campaign_id, "", s.unit_id, s.name, s.amount] for s in sample_spend()],
+    )
 
 
 @app.post("/admin/sample", dependencies=[Depends(require_admin)])
@@ -384,6 +417,7 @@ def admin_apply(
 def admin_history(request: Request, session: Session = Depends(get_session)):
     jobs = session.exec(select(ApplyJob).order_by(ApplyJob.id.desc())).all()
     latest = revertable_job(session)
+    known = known_units(session)
     codes = {DONE: "done", FAILED: "failed", WAITING: "waiting"}
     page = HistoryPage(
         jobs=[
@@ -393,7 +427,7 @@ def admin_history(request: Request, session: Session = Depends(get_session)):
                 revertable=latest is not None and j.id == latest.id,
                 items=[
                     HistoryItem(
-                        unit=i.unit, before=i.before, after=i.after, diff=i.after - i.before,
+                        unit=with_name(i.unit, known), before=i.before, after=i.after, diff=i.after - i.before,
                         status=codes[i.status], message=i.message,
                     )
                     for i in items_of(session, j)
@@ -410,7 +444,8 @@ def admin_history_csv(job_id: int, session: Session = Depends(get_session)):
     job = find_job(session, job_id)
     return csv_response(
         f"budget_changes_{job.id}.csv",
-        ["媒体", "予算の単位", "キャンペーンID", "広告セットID", "変更前の予算", "変更後の予算", "差", "結果", "補足"],
+        ["媒体", "予算の単位", "キャンペーンID", "広告セットID",
+         "変更前の予算（1日）", "変更後の予算（1日）", "差", "結果", "補足"],
         [
             [
                 *(("Google", "キャンペーン", i.unit_id, "") if i.platform == "google"
@@ -425,9 +460,10 @@ def admin_history_csv(job_id: int, session: Session = Depends(get_session)):
 @app.get("/admin/history/{job_id}/revert", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
 def admin_revert_confirm(request: Request, job_id: int, session: Session = Depends(get_session)):
     job = find_job(session, job_id)
+    known = known_units(session)
     return confirm_page(
         request,
-        revert_changes(session, job),
+        [replace(c, unit=with_name(c.unit, known)) for c in revert_changes(session, job)],
         heading=f"「{job.plan_name}」を適用する前の予算に戻しますか",
         action=f"/admin/history/{job.id}/revert",
         back="/admin/history",
@@ -508,7 +544,7 @@ def admin_export(view: View = Depends(get_view), session: Session = Depends(get_
 
 @app.post("/admin/reset", dependencies=[Depends(require_admin)])
 def admin_reset(session: Session = Depends(get_session)):
-    for table in (Touch, Purchase, UnitSpend, CurrentBudget, ApplyItem, ApplyJob):
+    for table in (Touch, Purchase, DailySpend, CurrentBudget, ApplyItem, ApplyJob):
         session.exec(delete(table))
     session.commit()
     return RedirectResponse("/admin", status_code=303)

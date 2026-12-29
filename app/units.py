@@ -17,11 +17,13 @@ PLATFORMS = {"instagram": "meta", "facebook": "meta", "google": "google", "youtu
 LEVELS = {"google": "campaign", "meta": "adset"}
 
 
-def make_unit(platform: str, unit_id: str, campaign_id: Optional[str] = None) -> Unit:
+def make_unit(
+    platform: str, unit_id: str, campaign_id: Optional[str] = None, name: Optional[str] = None
+) -> Unit:
     """予算を変えられる単位を作る。"""
     level = LEVELS[platform]
     return Unit(
-        key=f"{platform}:{level}:{unit_id}", platform=platform, level=level, unit_id=unit_id, name=None,
+        key=f"{platform}:{level}:{unit_id}", platform=platform, level=level, unit_id=unit_id, name=name,
         campaign_id=unit_id if level == "campaign" else campaign_id, status="ok",
     )
 
@@ -45,12 +47,20 @@ def unit_for(source: str, campaign_id: Optional[str], adset_id: Optional[str]) -
 
 
 def collect_units(units: Iterable[Unit]) -> dict[str, Unit]:
-    """同じ単位を1つにまとめる。キャンペーンIDは、付いているもののうち後ろを優先する。"""
+    """同じ単位を1つにまとめる。キャンペーンIDと名前は、付いているもののうち後ろを優先する。"""
     result: dict[str, Unit] = {}
     for u in units:
-        if u.key not in result or u.campaign_id:
-            result[u.key] = u
+        old = result.get(u.key)
+        if old:
+            u = old.model_copy(update={"campaign_id": u.campaign_id or old.campaign_id, "name": u.name or old.name})
+        result[u.key] = u
     return result
+
+
+def with_name(unit: Unit, known: dict[str, Unit]) -> Unit:
+    """分かっている名前を付ける。分からなければ、そのまま返す（画面ではIDが出る）。"""
+    found = known.get(unit.key)
+    return unit.model_copy(update={"name": found.name}) if found and found.name else unit
 
 
 @dataclass(frozen=True)
