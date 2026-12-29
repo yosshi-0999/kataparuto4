@@ -3,13 +3,15 @@
 ルール
 - 評価CPA = 広告費 ÷ 配った購入数（認知＋決め手）
 - 平均CPAより良い単位を、梅＋20%・竹＋50%・松＋100% 増やす
+- 広告費の記録が1日でも欠けた単位は「判定不可」とし、予算を動かさない
+- 予算は1日あたりの円。広告費と購入数は期間の合計
 - 増やす分は、平均より悪い単位から、評価CPAが悪い順に削る。各単位は今の予算の50%を下限にする
 - 削れる額が足りないときは、増加率を下げる。総予算は変えない
 
 仮のルール（メンターに確認するまで）
 - 配った購入数が3件未満の単位は「判定不可」とし、予算を動かさない
 - 平均CPAは、判定できた単位だけで計算する（予算を動かせる単位どうしを比べるため）
-- 一度も適用していない単位の「今の予算」は、入力した広告費と同じ額とみなす
+- 一度も適用していない単位の「今の予算」は、「広告費 ÷ 記録がある日数」とみなす（1円未満は切り捨て）
 """
 from __future__ import annotations
 
@@ -17,6 +19,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 from app.contract import Unit
+from app.period import DateRange
+from app.unjudged import explain
 
 PLAN_RATES = [("梅", 20), ("竹", 50), ("松", 100)]  # 控えめな順。単位は%
 FLOOR_PERCENT = 50
@@ -30,15 +34,22 @@ UP, DOWN, KEEP, UNKNOWN = "増やす", "削る", "変えない", "判定不可"
 @dataclass(frozen=True)
 class UnitInput:
     unit: Unit
-    spend: Optional[int]  # 計測した期間の広告費（円）。未入力は None
+    spend: Optional[int]  # 計測した期間の広告費の合計（円）。1日も記録がなければ None
     purchases: float  # 配った購入数
     last_click: int = 0
-    applied_budget: Optional[int] = None  # 適用済みなら、その予算（円）
+    applied_budget: Optional[int] = None  # 適用済みなら、その予算（1日あたりの円）
+    days: int = 1  # 期間の日数
+    missing: tuple[DateRange, ...] = ()  # 広告費の記録がない日
+
+    @property
+    def daily_spend(self) -> Optional[int]:
+        """記録がある日の、1日あたりの広告費。"""
+        return None if self.spend is None else self.spend // (self.days - sum(m.days for m in self.missing))
 
     @property
     def budget(self) -> Optional[int]:
-        """今の予算。"""
-        return self.spend if self.applied_budget is None else self.applied_budget
+        """今の予算（1日あたり）。"""
+        return self.daily_spend if self.applied_budget is None else self.applied_budget
 
 
 @dataclass(frozen=True)
@@ -48,12 +59,17 @@ class Judgement:
     reason: str = ""
 
     @property
+    def _usable(self) -> bool:
+        """広告費が、欠けずにそろっているか。"""
+        return bool(self.item.spend) and not self.item.missing
+
+    @property
     def cpa(self) -> Optional[float]:
-        return self.item.spend / self.item.purchases if self.item.spend and self.item.purchases else None
+        return self.item.spend / self.item.purchases if self._usable and self.item.purchases else None
 
     @property
     def last_click_cpa(self) -> Optional[float]:
-        return self.item.spend / self.item.last_click if self.item.spend and self.item.last_click else None
+        return self.item.spend / self.item.last_click if self._usable and self.item.last_click else None
 
 
 @dataclass(frozen=True)
@@ -100,13 +116,13 @@ class Proposal:
 
     @property
     def already_applied(self) -> bool:
-        return any(j.item.applied_budget not in (None, j.item.spend) for j in self.judgements)
+        return any(j.item.applied_budget not in (None, j.item.daily_spend) for j in self.judgements)
 
 
 def judge(items: list[UnitInput]) -> tuple[list[Judgement], Optional[float]]:
     valid = [
         a for a in items
-        if a.unit.status == "ok" and a.spend and a.budget and a.purchases >= MIN_PURCHASES
+        if a.unit.status == "ok" and a.spend and a.budget and not a.missing and a.purchases >= MIN_PURCHASES
     ]
     average = sum(a.spend for a in valid) / sum(a.purchases for a in valid) if valid else None
 
@@ -115,7 +131,11 @@ def judge(items: list[UnitInput]) -> tuple[list[Judgement], Optional[float]]:
         if a.unit.status != "ok":
             result.append(Judgement(a, UNKNOWN, CANNOT_CHANGE[a.unit.status]))
         elif not a.spend or not a.budget:
-            result.append(Judgement(a, UNKNOWN, "広告費が未入力"))
+            result.append(Judgement(a, UNKNOWN, "広告費の記録がないか0円"))
+        elif a.missing:
+            missing = [(m.start, m.end) for m in a.missing]
+            title, advice = explain("missing_spend", a.unit.platform, a.unit.name, a.purchases, missing)
+            result.append(Judgement(a, UNKNOWN, f"{title.removeprefix('判定不可：')}。{advice}"))
         elif a.purchases < MIN_PURCHASES:
             result.append(Judgement(a, UNKNOWN, f"購入数が{MIN_PURCHASES}件未満"))
         else:
@@ -160,8 +180,8 @@ def _make_plan(name: str, percent: int, judgements: list[Judgement]) -> Plan:
         new = j.item.budget + change.get(j.item.unit.key, 0)
         # 判定不可の単位は予算を変えないので、件数も計測したまま
         known = j.verdict != UNKNOWN
-        current = j.item.budget / j.cpa if known else j.item.purchases
-        expected = new / j.cpa if known else j.item.purchases
+        current = j.item.budget * j.item.days / j.cpa if known else j.item.purchases
+        expected = new * j.item.days / j.cpa if known else j.item.purchases
         rows.append(PlanRow(j.item, j.verdict, new, current, expected))
     return Plan(name, percent, moved / up_budget * 100, moved < wanted, moved, rows)
 

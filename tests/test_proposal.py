@@ -1,8 +1,11 @@
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.proposal import DOWN, UNKNOWN, UP, UnitInput, propose
+from app.period import DateRange
+from app.proposal import DOWN, UNKNOWN, UP, UnitInput, judge, propose
 from app.units import make_unit, unit_for
 
 
@@ -75,24 +78,27 @@ def test_sample_to_proposal_page():
         client.post("/admin/sample")  # 2回押しても増えない
         page = client.get("/admin/proposal").text
         assert "見本データ（架空）の購入 43 件" in page
-        for text in ("松：", "竹：", "梅：", "600,000円", "49.0 件（推定）"):
+        for text in ("松：", "竹：", "梅：", "20,000円", "48.8 件（推定）"):
             assert text in page
 
         client.post("/admin/reset")
         assert "まだ接触の記録がありません" in client.get("/admin/proposal").text
 
 
-def test_budget_form_saves_clears_and_rejects_bad_values():
-    with TestClient(app) as client:
-        client.post("/admin/reset")
-        client.get("/lp?utm_source=instagram&utm_term=s1&utm_content=ad_001")
-        client.get("/lp?utm_source=instagram&utm_content=ad_002")
-        form = {"unit": "meta:adset:s1"}
-        client.post("/admin/budgets", data={**form, "amount": "12345"})
-        assert 'value="12345"' in client.get("/admin/proposal").text
-        assert client.post("/admin/budgets", data={**form, "amount": "-1"}).status_code == 400
-        assert client.post("/admin/budgets", data={**form, "amount": "abc"}).status_code == 400
-        for key in ("meta:unknown", "meta:adset:nothing"):  # 予算を変えられない単位と、記録がない単位
-            assert client.post("/admin/budgets", data={"unit": key, "amount": "1"}).status_code == 400
-        client.post("/admin/budgets", data={**form, "amount": ""})
-        assert "広告費が未入力" in client.get("/admin/proposal").text
+def test_days_and_applied_budget():
+    """広告費と購入数は期間の合計、予算は1日あたり。"""
+    a = UnitInput(make_unit("meta", "A"), 300_005, 20, days=30)
+    b = UnitInput(make_unit("meta", "B"), 300_000, 5, applied_budget=8_000, days=30)
+    assert (a.budget, b.budget) == (10_000, 8_000)  # 1円未満は切り捨て
+    p = propose([a, b])
+    assert p.total_budget == 18_000 and p.already_applied
+    row_b = p.plans[0].rows[1]
+    assert (row_b.new_budget, row_b.current, row_b.expected) == (6_000, 4, 3)  # 1件6万円
+
+
+def test_missing_days_are_not_judged():
+    gap = (DateRange(date(2026, 11, 3), date(2026, 11, 3)),)
+    lack = UnitInput(make_unit("meta", "LACK"), 290, 10, days=30, missing=gap)
+    (judged,), average = judge([lack])
+    assert (judged.verdict, judged.cpa, average, lack.budget) == (UNKNOWN, None, None, 10)
+    assert "広告費が1日分足りません（11/3）" in judged.reason

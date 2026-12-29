@@ -363,6 +363,26 @@ class HistoryPage(Shape):
     def rules(self):
         return [(sum(j.revertable for j in self.jobs) <= 1, "元に戻せる適用は1つだけ")]
 
+# ---- 広告費CSVの取り込み結果 ----
+class SpendImportError(Shape):
+    line: Optional[int]
+    message: str
+
+
+class SpendImportPage(Shape):
+    saved_rows: int
+    unit_count: int
+    period: Optional[Period]
+    error_count: int
+    errors: list[SpendImportError]
+
+    def rules(self):
+        saved = self.saved_rows > 0
+        return [
+            (saved == (self.error_count == 0), "保存した件数と間違いの件数が合わない"),
+            (saved == (self.unit_count > 0) == (self.period is not None), "単位の数と期間は、保存したときだけ入れる"),
+            (len(self.errors) <= self.error_count and bool(self.errors) != saved, "errorsが間違いの件数に合わない"),
+        ]
 
 # ---- エラー ----
 class ErrorPage(Shape):

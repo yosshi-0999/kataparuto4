@@ -12,6 +12,7 @@ from app.db import engine
 from app.main import app
 from app.models import Purchase, Touch
 from app.units import collect_units, count_by_unit, unit_for
+from helpers import spend_30_days
 
 T0 = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
 
@@ -107,7 +108,7 @@ def submit(client, url, **extra):
 
 def test_adset_with_4_and_6_purchases_costs_30000_each(client):
     buy((4, "instagram", "m1", "s1", "a1"), (6, "facebook", "m1", "s1", "a2"))
-    client.post("/admin/budgets", data={"unit": "meta:adset:s1", "amount": "300000"})
+    spend_30_days(client, ("meta", "m1", "s1", 10_000))
     page = client.get("/admin/proposal")
     (judged,) = page.context["proposal"].judgements
     assert (judged.item.purchases, judged.cpa) == (10, 30_000)
@@ -122,7 +123,9 @@ def test_apply_and_revert_across_platforms(client):
         (4, "tiktok", "x", "y", "a4"), (4, "google", None, None, "a5"),
     )
     keys = ["google:campaign:c1", "meta:adset:s1", "meta:adset:s2"]
-    client.post("/admin/budgets", data={"unit": keys, "amount": ["100001", "77777", "90001"]})
+    spend_30_days(
+        client, ("google", "c1", "", 100_001), ("meta", "m1", "s1", 77_777), ("meta", "m1", "s2", 90_001)
+    )
     start = budgets(client)
     assert [start[k] for k in keys] == [100_001, 77_777, 90_001]
     assert start["other:tiktok"] is None and start["google:unknown"] is None
