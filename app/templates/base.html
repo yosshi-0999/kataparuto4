@@ -314,7 +314,144 @@
         padding: 10px 12px;
       }
     }
+    /* ===== フロント4：媒体ごとの予算配分 ===== */
 
+    .platform-budget-section {
+      margin: 24px 0;
+    }
+
+    .platform-budget-section h4 {
+      color: var(--adtrace-navy);
+      margin-bottom: 4px;
+    }
+
+    .platform-budget-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .platform-budget-card {
+      background: #f8fafc;
+      border: 1px solid var(--adtrace-border);
+      border-radius: 12px;
+      padding: 20px;
+      overflow-wrap: anywhere;
+    }
+
+    .platform-budget-card h5 {
+      color: var(--adtrace-navy);
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 768px) {
+      .platform-budget-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .platform-budget-card {
+        padding: 16px;
+      }
+    }
+        /* ===== フロント4：媒体間の予算移動 ===== */
+
+    .platform-transfer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 12px;
+      margin-bottom: 16px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      color: var(--adtrace-navy);
+    }
+
+    .platform-transfer-arrow {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #166534;
+      font-size: .85rem;
+      font-weight: 700;
+    }
+
+    .transfer-arrow-symbol {
+      font-size: 2rem;
+      line-height: 1.2;
+    }
+
+    .platform-transfer-none {
+      background: #f1f5f9;
+      color: #475569;
+      text-align: center;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: .85rem;
+    }
+
+    @media (max-width: 480px) {
+      .platform-transfer {
+        gap: 8px;
+        padding: 12px 8px;
+        font-size: .85rem;
+      }
+
+      .platform-transfer-arrow {
+        font-size: .75rem;
+      }
+    }
+        /* ===== フロント4：広告の内訳 ===== */
+
+    .ad-breakdown {
+      background: var(--adtrace-card);
+      border: 1px solid var(--adtrace-border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+    }
+
+    .ad-breakdown summary {
+      cursor: pointer;
+      color: var(--adtrace-navy);
+      overflow-wrap: anywhere;
+    }
+
+    .ad-breakdown[open] summary {
+      margin-bottom: 16px;
+    }
+
+    .ad-breakdown table {
+      margin-bottom: 0;
+      font-size: .85rem;
+    }
+
+    .ad-breakdown tfoot th,
+    .ad-breakdown tfoot td {
+      background: #eff6ff;
+      color: var(--adtrace-navy);
+      font-weight: 700;
+      border-top: 2px solid var(--adtrace-border);
+    }
+
+    @media (max-width: 480px) {
+      .ad-breakdown {
+        padding: 12px;
+      }
+    }
+        .mobile-scroll-hint {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .mobile-scroll-hint {
+        display: block;
+        margin-top: 4px;
+      }
+    }
   </style>
 </head>
 <body>

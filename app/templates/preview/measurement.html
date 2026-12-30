@@ -134,10 +134,62 @@
 </table>
 </div>
 <h3>広告の内訳</h3>
+<p class="muted">
+  予算の単位をクリックすると、中の広告ごとの計測結果を確認できます。
+  <span class="mobile-scroll-hint">
+    表は横にスクロールできます。
+  </span>
+</p>
+
 {% for r in page.units %}
-<details>
+<details class="ad-breakdown">
   <summary>{{ parts.unit(r.unit) }}</summary>
-  <ul>{% for a in r.ads %}<li>{{ a.source }} / {{ a.ad_id }}：配った購入数 {{ a.credited|num }}件（認知 {{ a.awareness|num }}、決め手 {{ a.decisive|num }}）、最後だけ {{ a.last_click }}件</li>{% endfor %}</ul>
+
+  <div class="overflow-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>広告の媒体</th>
+          <th>広告ID</th>
+          <th class="num">認知</th>
+          <th class="num">決め手</th>
+          <th class="num">配った購入数</th>
+          <th class="num">最後だけ</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for a in r.ads %}
+        <tr>
+          <td>{{ a.source }}</td>
+          <td>{{ a.ad_id }}</td>
+          <td class="num">{{ a.awareness|num }}</td>
+          <td class="num">{{ a.decisive|num }}</td>
+          <td class="num">
+            <strong>{{ a.credited|num }}</strong>
+          </td>
+          <td class="num">{{ a.last_click }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6">広告の内訳がありません。</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+
+      <tfoot>
+        <tr>
+          <th colspan="2">単位全体の合計</th>
+          <td class="num">{{ r.awareness|num }}</td>
+          <td class="num">{{ r.decisive|num }}</td>
+          <td class="num">
+            <strong>{{ r.credited|num }}</strong>
+          </td>
+          <td class="num">{{ r.last_click }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
 </details>
 {% endfor %}
 {% else %}

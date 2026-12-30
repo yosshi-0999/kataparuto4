@@ -65,20 +65,62 @@
   <p>
     動かす額 1日あたり
     <strong>{{ p.moved|yen }}</strong>
-    ／ {{ parts.transfer(p.transfer) }}
     ／ 見込みの購入数
     <strong>{{ "%.1f"|format(p.expected_total) }}件（推定）</strong>
   </p>
 
   <!-- 広告媒体ごとの予算 -->
-  <ul>
+<section class="platform-budget-section">
+  <h4>媒体ごとの予算配分</h4>
+  <p class="muted">1日あたりの予算</p>
+  <!-- 媒体間の予算移動 -->
+{% if p.transfer %}
+<div class="platform-transfer">
+  <strong>{{ parts.platforms[p.transfer.from_platform] }}</strong>
+  <div class="platform-transfer-arrow">
+    <span>1日 {{ p.transfer.amount|yen }}</span>
+    <span class="transfer-arrow-symbol">→</span>
+  </div>
+  <strong>{{ parts.platforms[p.transfer.to_platform] }}</strong>
+</div>
+{% else %}
+<div class="platform-transfer-none">
+  媒体間の予算移動なし
+</div>
+{% endif %}
+
+  <div class="platform-budget-grid">
     {% for t in p.platforms %}
-    <li>
-      {{ parts.platforms[t.platform] }}：
-      1日 {{ t.before|yen }} → {{ t.after|yen }}
-    </li>
+    {% set diff = t.after - t.before %}
+    {% set action = "up" if diff > 0 else "down" if diff < 0 else "keep" %}
+
+    <div class="platform-budget-card">
+      <h5>{{ parts.platforms[t.platform] }}</h5>
+
+      <div class="proposal-budget-grid">
+        <div>
+          <div class="proposal-budget-label">変更前</div>
+          <div class="proposal-budget-value">
+            {{ t.before|yen }}
+          </div>
+        </div>
+
+        <div>
+          <div class="proposal-budget-label">変更後</div>
+          <div class="proposal-budget-value">
+            {{ t.after|yen }}
+          </div>
+        </div>
+      </div>
+
+      <div class="proposal-action {{ action }}">
+        {{ parts.diff(diff) }}／日
+        （{{ actions[action] }}）
+      </div>
+    </div>
     {% endfor %}
-  </ul>
+  </div>
+</section>
 
   <!-- 予算単位ごとのカード -->
   {% for r in p.rows %}
