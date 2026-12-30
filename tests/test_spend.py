@@ -62,12 +62,16 @@ def buy(adset, count, day):
 def test_sample_csv_matches_the_total_by_hand(client):
     sample = client.get("/admin/spend/sample.csv").content
     page = upload(client, sample).context["page"]
-    assert (page.saved_rows, page.unit_count, page.period.days) == (93, 3, 31)
+    assert (page.saved_rows, page.unit_count, page.period.days) == (155, 5, 31)
 
     found = items(client)
     totals = {key.split(":")[-1]: (j.item.spend, j.item.budget) for key, j in found.items()}
-    # 1日1万円、1万円、1万3千円を30日ぶん
-    assert totals == {"adset_001": (300_000, 10_000), "adset_002": (300_000, 10_000), "adset_003": (390_000, 13_000)}
+    # Metaは1日1万円、1万円、1万3千円、Googleは8千円、9千円を30日ぶん
+    assert totals == {
+        "adset_001": (300_000, 10_000), "adset_002": (300_000, 10_000), "adset_003": (390_000, 13_000),
+        "camp_101": (240_000, 8_000), "camp_102": (270_000, 9_000),
+    }
+    assert found["google:campaign:camp_101"].item.unit.name == "【見本】指名検索"
 
     today = today_jst()
     week = items(client, start=str(today - timedelta(days=7)), end=str(today - timedelta(days=1)))
@@ -122,7 +126,7 @@ def test_unit_with_missing_days_is_not_moved(client):
 def test_names_are_shown_on_every_page_and_ids_without_names(client):
     client.post("/admin/sample")
     assert "ブランド動画" in client.get("/admin/proposal").text
-    assert client.get("/admin").context["units"][0].unit.name == "ブランド動画"
+    assert client.get("/admin").context["units"][0].unit.name == "【見本】指名検索"
     assert "ブランド動画" in client.get("/admin/apply", params={"plan": "松"}).text
 
     upload(client, spend_csv(("2026-11-01", "meta", "m9", "s9", "", 1)))
@@ -138,8 +142,12 @@ def test_applied_budget_is_per_day_in_any_period(client):
 
     today = today_jst()
     week = {"start": str(today - timedelta(days=7)), "end": str(today - timedelta(days=1))}
-    expected = {"meta:adset:adset_001": 20_000, "meta:adset:adset_002": 5_000, "meta:adset:adset_003": 8_000}
+    expected = {
+        "google:campaign:camp_101": 15_111, "meta:adset:adset_001": 18_889, "meta:adset:adset_003": 6_500,
+        "google:campaign:camp_102": 4_500, "meta:adset:adset_002": 5_000,
+    }
     for params in ({}, week):
         assert {k: j.item.budget for k, j in items(client, **params).items()} == expected
     row = client.get("/admin/proposal", params=week).context["proposal"].plans[0].rows[0]
-    assert row.current == pytest.approx(17 * 2)  # 予算が2倍なら、見込みも2倍
+    assert row.item.unit.unit_id == "camp_101"
+    assert row.current == pytest.approx(14 * 15_111 / 8_000)  # 予算を増やした分だけ、見込みも増える

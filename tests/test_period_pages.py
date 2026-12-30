@@ -65,8 +65,8 @@ def test_previous_purchase_outside_the_period_still_cuts_touches(client):
 
 def test_measurement_and_proposal_have_the_same_total(client):
     client.post("/admin/sample")
-    assert "購入 <strong>43</strong> 件" in client.get("/admin").text
-    assert "今の予算での購入数は 43 件" in client.get("/admin/proposal").text
+    assert "購入 <strong>45</strong> 件" in client.get("/admin").text
+    assert "今の予算での購入数は 45 件" in client.get("/admin/proposal").text
 
 
 @pytest.mark.parametrize("path", ["/admin", "/admin/proposal", "/admin/export.csv", "/admin/apply?plan=松"])

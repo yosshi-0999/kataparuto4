@@ -60,7 +60,7 @@ from app.models import ApplyItem, ApplyJob, CurrentBudget, DailySpend, Purchase,
 from app.period import JST, DateRange, PeriodError, parse_period, today_jst
 from app.preview import build_router
 from app.proposal import FLOOR_PERCENT, MIN_PURCHASES, Proposal, UnitInput, propose
-from app.sample_data import count_sample, load_sample, sample_spend
+from app.sample_data import SAMPLE_PURCHASES, count_sample, load_sample, sample_spend
 from app.spend import summarize
 from app.spend_csv import COLUMNS, MAX_BYTES, SpendRow, parse_spend_csv
 from app.tracking import MAX_PARAM_LEN, TrackingMiddleware, record_touch
@@ -276,6 +276,7 @@ def admin_proposal(request: Request, view: View = Depends(get_view), session: Se
             "current_rows": [(*label(j.item.unit), j.item.budget or 0) for j in proposal.judgements],
             "plan_rows": {p.name: [(*label(r.item.unit), r.new_budget) for r in p.rows] for p in proposal.plans},
             "sample_count": count_sample(session, view.period),
+            "sample_purchases": SAMPLE_PURCHASES,
             "view": view,
             "floor": FLOOR_PERCENT,
             "min_purchases": MIN_PURCHASES,
@@ -323,7 +324,12 @@ def admin_spend_sample():
     return csv_response(
         "spend_sample.csv",
         COLUMNS,
-        [[s.day.isoformat(), s.platform, s.campaign_id, "", s.unit_id, s.name, s.amount] for s in sample_spend()],
+        [
+            # Googleはキャンペーン、Metaは広告セットの列に名前を書く
+            [s.day.isoformat(), s.platform, s.campaign_id, s.name, "", "", s.amount] if s.platform == "google"
+            else [s.day.isoformat(), s.platform, s.campaign_id, "", s.unit_id, s.name, s.amount]
+            for s in sample_spend()
+        ],
     )
 
 

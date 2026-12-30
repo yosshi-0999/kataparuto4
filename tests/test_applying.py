@@ -12,7 +12,8 @@ from app.db import engine
 from app.main import app
 from helpers import spend_30_days
 
-START = {"adset_001": 10_000, "adset_002": 10_000, "adset_003": 13_000}  # 1日あたり
+START = {"adset_001": 10_000, "adset_002": 10_000, "adset_003": 13_000, "camp_101": 8_000, "camp_102": 9_000}  # 1日あたり
+MATSU = {"camp_101": 15_111, "adset_001": 18_889, "adset_003": 6_500, "camp_102": 4_500, "adset_002": 5_000}  # 松を適用したあと
 
 
 @pytest.fixture
@@ -46,17 +47,18 @@ def test_apply_records_history_and_csv(client):
 
     page = apply(client, "松", operator="<b>花子</b>")
     assert "松を適用" in page.text and "&lt;b&gt;花子" in page.text and "<b>花子" not in page.text
-    assert now() == {"adset_001": 20_000, "adset_002": 5_000, "adset_003": 8_000}
+    assert now() == MATSU
 
     job_id = re.search(r"/admin/history/(\d+)\.csv", page.text).group(1)
     rows = client.get(f"/admin/history/{job_id}.csv").content.decode("utf-8-sig").splitlines()
-    assert rows[1] == "Meta,広告セット,camp_001,adset_001,10000,20000,10000,成功,媒体には未反映"
+    assert rows[1] == "Google,キャンペーン,camp_101,,8000,15111,7111,成功,媒体には未反映"
+    assert rows[2] == "Meta,広告セット,camp_001,adset_001,10000,18889,8889,成功,媒体には未反映"
 
 
 def test_evaluated_cpa_does_not_change_by_applying(client):
     apply(client, "松")
     page = client.get("/admin/proposal").text
-    assert "17,647円" in page  # 広告費30万円 ÷ 17件のまま
+    assert "17,143円" in page  # 指名検索の広告費24万円 ÷ 14件のまま
     assert "前に適用した配分" in page
 
 
@@ -101,12 +103,13 @@ def test_partial_failure_updates_only_successful_units_and_can_be_reverted(clien
         m.setattr(main, "get_applier", Flaky)
         page = apply(client, "松")
     assert "失敗" in page.text
-    assert now() == {"adset_001": 20_000, "adset_002": 5_000}
+    succeeded = [k for k in MATSU if k != "adset_003"]
+    assert now() == {k: MATSU[k] for k in succeeded}
 
     job_id = re.search(r"/admin/history/(\d+)/revert", page.text).group(1)
     confirm = client.get(f"/admin/history/{job_id}/revert")
     client.post(f"/admin/history/{job_id}/revert", data=form_of(confirm))
-    assert now() == {"adset_001": 10_000, "adset_002": 10_000}
+    assert now() == {k: START[k] for k in succeeded}
 
 
 def test_connector_error_changes_nothing(client, monkeypatch):
