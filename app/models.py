@@ -1,8 +1,11 @@
 """テーブル定義。日時はすべてタイムゾーン付きのUTCで保存し、表示時に日本時間へ変換する。"""
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
 from sqlmodel import Field, SQLModel
+
+from app.contract import Unit
+from app.units import make_unit
 
 
 def utcnow() -> datetime:
@@ -36,24 +39,43 @@ class Purchase(SQLModel, table=True):
     purchased_at: datetime = Field(default_factory=utcnow, index=True)
 
 
-class AdBudget(SQLModel, table=True):
-    """広告ごとの広告費（円）。一度も適用していない広告では、これを「今の予算」とみなす。"""
+class HasUnit:
+    """予算の単位の列（platform、unit_id、campaign_id）を持つテーブルに、単位を取り出す方法を足す。"""
 
-    source: str = Field(primary_key=True)
-    ad_id: str = Field(primary_key=True)
+    @property
+    def unit(self) -> Unit:
+        return make_unit(self.platform, self.unit_id, self.campaign_id, getattr(self, "name", None))
+
+
+# 前の表（adbudget、unit_spend など）とは、列や金額の単位（期間の合計か1日あたりか）が違うので、別の名前の表にする
+class DailySpend(HasUnit, SQLModel, table=True):
+    """1日ごとの広告費（円）。CSVから取り込む。同じ日と単位は1件だけで、取り込み直すと上書きする。"""
+
+    __tablename__ = "daily_spend"
+
+    day: date = Field(primary_key=True)  # 日本時間の日付
+    platform: str = Field(primary_key=True)  # google / meta
+    unit_id: str = Field(primary_key=True)  # GoogleはキャンペーンID、Metaは広告セットID
+    campaign_id: Optional[str] = None
+    name: Optional[str] = None  # キャンペーンか広告セットの名前。CSVで空なら None
     amount: int
 
 
-class CurrentBudget(SQLModel, table=True):
-    """適用したあとの「今の予算」（円）。計測した期間の広告費とは分けて持つ。"""
+class CurrentBudget(HasUnit, SQLModel, table=True):
+    """適用したあとの「今の予算」（1日あたりの円）。計測した期間の広告費とは分けて持つ。"""
 
-    source: str = Field(primary_key=True)
-    ad_id: str = Field(primary_key=True)
+    __tablename__ = "daily_current_budget"
+
+    platform: str = Field(primary_key=True)
+    unit_id: str = Field(primary_key=True)
+    campaign_id: Optional[str] = None
     amount: int
 
 
 class ApplyJob(SQLModel, table=True):
     """適用（または元に戻す操作）1回分の記録。"""
+
+    __tablename__ = "daily_apply_job"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     key: str = Field(index=True, unique=True)  # 二重適用を防ぐキー
@@ -65,15 +87,16 @@ class ApplyJob(SQLModel, table=True):
     reverted: bool = False
 
 
-class ApplyItem(SQLModel, table=True):
-    """適用1回の中の、広告ごとの変更と結果。"""
+class ApplyItem(HasUnit, SQLModel, table=True):
+    """適用1回の中の、単位ごとの変更と結果。before と after は1日あたりの円。"""
+
+    __tablename__ = "daily_apply_item"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    job_id: int = Field(index=True, foreign_key="applyjob.id")
-    source: str
-    ad_id: str
+    job_id: int = Field(index=True, foreign_key="daily_apply_job.id")
+    platform: str
+    unit_id: str
     campaign_id: Optional[str] = None
-    adset_id: Optional[str] = None
     before: int
     after: int
     status: str

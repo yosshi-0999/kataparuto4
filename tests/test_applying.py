@@ -10,8 +10,9 @@ from app.applying import current_budgets
 from app.connectors import ChangeResult, get_applier
 from app.db import engine
 from app.main import app
+from helpers import spend_30_days
 
-START = {"ad_001": 300_000, "ad_002": 300_000, "ad_003": 400_000}
+START = {"adset_001": 10_000, "adset_002": 10_000, "adset_003": 13_000}  # 1日あたり
 
 
 @pytest.fixture
@@ -25,7 +26,7 @@ def client():
 
 def now():
     with Session(engine) as s:
-        return {ad: amount for (_, ad), amount in current_budgets(s).items()}
+        return {key.split(":")[-1]: amount for key, amount in current_budgets(s).items()}
 
 
 def form_of(page, operator="テスト"):
@@ -45,11 +46,11 @@ def test_apply_records_history_and_csv(client):
 
     page = apply(client, "松", operator="<b>花子</b>")
     assert "松を適用" in page.text and "&lt;b&gt;花子" in page.text and "<b>花子" not in page.text
-    assert now() == {"ad_001": 600_000, "ad_002": 150_000, "ad_003": 250_000}
+    assert now() == {"adset_001": 20_000, "adset_002": 5_000, "adset_003": 8_000}
 
     job_id = re.search(r"/admin/history/(\d+)\.csv", page.text).group(1)
     rows = client.get(f"/admin/history/{job_id}.csv").content.decode("utf-8-sig").splitlines()
-    assert rows[1] == "instagram,camp_001,adset_001,ad_001,300000,600000,300000,成功,媒体には未反映"
+    assert rows[1] == "Meta,広告セット,camp_001,adset_001,10000,20000,10000,成功,媒体には未反映"
 
 
 def test_evaluated_cpa_does_not_change_by_applying(client):
@@ -64,15 +65,13 @@ def test_same_confirmation_is_applied_only_once(client):
     client.post("/admin/apply", data=form)
     page = client.post("/admin/apply", data=form)
     assert page.status_code == 200 and page.text.count("竹を適用") == 1
-    assert now()["ad_001"] == 450_000
+    assert now()["adset_001"] == 15_000
 
 
 def test_stale_confirmation_and_missing_name_are_refused(client):
     form = form_of(client.get("/admin/apply", params={"plan": "梅"}))
     assert client.post("/admin/apply", data={**form, "operator": "  "}).status_code == 409
-    client.post(
-        "/admin/budgets", data={"source": "instagram", "ad_id": "ad_001", "amount": "200000"}
-    )
+    spend_30_days(client, ("meta", "camp_001", "adset_001", 9_000))
     r = client.post("/admin/apply", data=form)
     assert r.status_code == 409 and "もう一度" in r.text
     assert now() == {}
@@ -91,23 +90,23 @@ def test_revert_newest_first(client):
     assert client.get(f"/admin/history/{ids[0]}/revert").status_code == 409  # 二重には戻せない
 
 
-def test_partial_failure_updates_only_successful_ads_and_can_be_reverted(client, monkeypatch):
+def test_partial_failure_updates_only_successful_units_and_can_be_reverted(client, monkeypatch):
     class Flaky:
         name, updates_platform = "flaky", True
 
         def apply(self, key, changes):
-            return [ChangeResult(c.ad_id != "ad_003", "") for c in changes]
+            return [ChangeResult(c.unit.unit_id != "adset_003", "") for c in changes]
 
     with monkeypatch.context() as m:
         m.setattr(main, "get_applier", Flaky)
         page = apply(client, "松")
     assert "失敗" in page.text
-    assert now() == {"ad_001": 600_000, "ad_002": 150_000}
+    assert now() == {"adset_001": 20_000, "adset_002": 5_000}
 
     job_id = re.search(r"/admin/history/(\d+)/revert", page.text).group(1)
     confirm = client.get(f"/admin/history/{job_id}/revert")
     client.post(f"/admin/history/{job_id}/revert", data=form_of(confirm))
-    assert now() == {"ad_001": 300_000, "ad_002": 300_000}
+    assert now() == {"adset_001": 10_000, "adset_002": 10_000}
 
 
 def test_connector_error_changes_nothing(client, monkeypatch):

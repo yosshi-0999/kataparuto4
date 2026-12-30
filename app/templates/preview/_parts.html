@@ -7,6 +7,12 @@
 {%- else %}<strong>対象外の媒体</strong><br><small>{{ u.name }}</small>{% endif %}
 {%- endmacro %}
 
+{# 帯グラフと同じ色を付けた、予算を変えられる単位の名前 #}
+{% macro chip(u) -%}
+{% if u.status == "ok" %}<span class="chip" style="{{ u.unit_id|ad_css }}">{{ u.name or u.unit_id }}</span><br><small>{{ platforms[u.platform] }}・{{ levels[u.level] }}</small>
+{%- else %}{{ unit(u) }}{% endif %}
+{%- endmacro %}
+
 {% macro transfer(t) -%}
 {% if t %}{{ platforms[t.from_platform] }}から{{ platforms[t.to_platform] }}へ1日{{ t.amount|yen }}{% else %}媒体間の移動なし{% endif %}
 {%- endmacro %}

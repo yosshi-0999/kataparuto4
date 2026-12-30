@@ -5,12 +5,19 @@
 <p>どの広告が購入につながったかを確認します。確認したら、下のボタンで予算配分の提案へ進みます。</p>
 
 <form method="get" action="/admin" class="grid">
+  <label>開始日
+    <input type="date" name="start" value="{{ view.period.start }}" required>
+  </label>
+  <label>終了日
+    <input type="date" name="end" value="{{ view.period.end }}" required>
+  </label>
   <label>ルックバック期間（購入前の何日まで数えるか）
-    <input type="number" name="lookback" value="{{ lookback }}" min="1" max="365">
+    <input type="number" name="lookback" value="{{ view.lookback }}" min="1" max="365">
   </label>
   <div><br><button type="submit" class="secondary">再計算</button></div>
 </form>
 
+<p>期間：{{ view.period.start }}〜{{ view.period.end }}（{{ view.period.days }}日間）</p>
 <p>購入 <strong>{{ purchase_count }}</strong> 件（うち広告経由でない購入 {{ no_touch }} 件）／ 接触 <strong>{{ touch_count }}</strong> 件</p>
 
 {% if sample_count %}<p><mark>見本データ（架空）の購入 {{ sample_count }} 件を含みます。</mark></p>{% endif %}
@@ -18,6 +25,7 @@
 <h2>広告ごとの集計</h2>
 <p class="muted">最初の広告を「認知」、最後の広告を「決め手」として、1件の購入を0.5件ずつ配っています。「最後だけで数えた件数」と比べると、認知の広告が見落とされていることが分かります。</p>
 {% if results %}
+<div class="overflow-auto">
 <table>
   <thead>
     <tr><th>媒体</th><th>広告ID</th><th class="num">認知</th><th class="num">決め手</th><th class="num">配った購入数</th><th class="num">最後だけで数えた件数</th></tr>
@@ -32,10 +40,11 @@
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
 <div class="notice">
-  <strong>{% if touch_count %}広告のクリックはありますが、数えられる購入がまだありません。{% else %}まだ広告のクリックが記録されていません。{% endif %}</strong><br>
-  すぐ試すには、下の「見本データを入れて試す」を押してください。自分でクリックして試すなら、<a href="/admin/links?{{ query }}">テスト用URL</a>を開いて「購入する」まで進みます。{% if touch_count and purchase_count %}ルックバック期間を長くすると、数えられる場合もあります。{% endif %}
+  <strong>{% if touch_count %}この期間に広告のクリックはありますが、数えられる購入がまだありません。{% else %}この期間には、広告のクリックが記録されていません。{% endif %}</strong><br>
+  すぐ試すには、下の「見本データを入れて試す」を押してください。自分でクリックして試すなら、<a href="/admin/links?{{ query }}">テスト用URL</a>を開いて「購入する」まで進みます。今日の分を見るには、終了日を今日にしてください。{% if touch_count and purchase_count %}ルックバック期間を長くすると、数えられる場合もあります。{% endif %}
 </div>
 {% endif %}
 
@@ -66,7 +75,7 @@
 {% else %}
 <form method="post" action="/admin/sample?{{ query }}&amp;back=measurement">
   <button type="submit">見本データを入れて試す</button>
-  <small>架空の購入43件と広告費を入れます。ad_001〜ad_003の広告費と今の予算は、見本の金額になります。</small>
+  <small>架空の購入43件と広告費を入れます。adset_001〜adset_003の直近30日と今日の広告費は見本の金額になり、期間は昨日までの30日間に戻ります。</small>
 </form>
 {% endif %}
 {% endblock %}

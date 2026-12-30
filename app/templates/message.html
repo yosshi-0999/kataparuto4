@@ -1,11 +1,14 @@
 {% extends "admin_base.html" %}
-{% set step = None if reverting else 3 %}
-{% block title %}{{ "元に戻せませんでした" if reverting else "適用できませんでした" }}{% endblock %}
+{% set headings = {"period": "集計できませんでした", "apply": "適用できませんでした", "revert": "元に戻せませんでした"} %}
+{% set step = {"period": 1, "apply": 3}.get(kind) %}
+{% block title %}{{ headings[kind] }}{% endblock %}
 {% block page %}
 <div class="notice" role="alert"><strong>{{ message }}</strong><br>予算は変わっていません。</div>
 {% endblock %}
 {% block next %}
-{% if reverting %}
+{% if kind == "period" %}
+<a role="button" href="/admin?{{ query }}">計測に戻って期間を選び直す</a>
+{% elif kind == "revert" %}
 <a role="button" href="/admin/history?{{ query }}">適用の履歴に戻る</a>
 {% else %}
 <a role="button" href="/admin/proposal?{{ query }}">提案に戻って選び直す</a>

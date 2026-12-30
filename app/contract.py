@@ -1,4 +1,4 @@
-"""サーバーから3つの画面（計測、提案、適用の確認）に渡すデータの形。
+"""サーバーから画面（計測、提案、適用の確認、適用の履歴）に渡すデータの形。
 
 項目の意味と決まりごとは docs/data-contract.md に書いてある。項目を変えるときは、
 このファイル、文書、app/fixtures/ の仮のデータを一緒に直す（項目名や型がずれるとテストが失敗する）。
@@ -325,6 +325,64 @@ class ApplyPage(Shape):
             (self.total_before == self.total_after, "総予算が変わっている"),
         ]
 
+
+# ---- 適用の履歴 ----
+class HistoryItem(Shape):
+    unit: Unit
+    before: int
+    after: int
+    diff: int
+    status: Literal["done", "failed", "waiting"]
+    message: str
+
+    def rules(self):
+        return [
+            (self.diff == self.after - self.before != 0, "diffが変更前と変更後の差に合わない"),
+            (self.unit.status == "ok", "予算を変えられない単位が動いている"),
+        ]
+
+
+class HistoryJob(Shape):
+    id: int
+    created_at: AwareDatetime
+    operator: str
+    plan_name: Literal["梅", "竹", "松"]
+    connector: str
+    reverts_id: Optional[int]
+    reverted: bool
+    revertable: bool
+    items: list[HistoryItem]
+
+    def rules(self):
+        return [(not self.revertable or (self.reverts_id is None and not self.reverted), "元に戻せない適用に印がある")]
+
+
+class HistoryPage(Shape):
+    jobs: list[HistoryJob]
+
+    def rules(self):
+        return [(sum(j.revertable for j in self.jobs) <= 1, "元に戻せる適用は1つだけ")]
+
+# ---- 広告費CSVの取り込み結果 ----
+class SpendImportError(Shape):
+    line: Optional[int]
+    message: str
+
+
+class SpendImportPage(Shape):
+    saved_rows: int
+    unit_count: int
+    period: Optional[Period]
+    error_count: int
+    errors: list[SpendImportError]
+
+    def rules(self):
+        saved = self.saved_rows > 0
+        return [
+            (saved == (self.error_count == 0), "保存した件数と間違いの件数が合わない"),
+            (saved == (self.unit_count > 0) == (self.period is not None), "単位の数と期間は、保存したときだけ入れる"),
+            (len(self.errors) <= self.error_count and bool(self.errors) != saved, "errorsが間違いの件数に合わない"),
+        ]
 
 # ---- エラー ----
 class ErrorPage(Shape):

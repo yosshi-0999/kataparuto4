@@ -1,76 +1,83 @@
 {% extends "admin_base.html" %}
 {% set step = 2 %}
+{% import "preview/_parts.html" as parts %}
 {% block title %}予算配分の提案{% endblock %}
 {% set can_apply = proposal.plans|selectattr("moved")|list|length > 0 %}
 {% macro stack(rows, total) %}
-<div class="stack">{% for ad_id, amount in rows %}{% if amount %}<div style="width:{{ amount / total * 100 }}%;{{ ad_id|ad_css }}">{{ ad_id }}</div>{% endif %}{% endfor %}</div>
+<div class="stack">{% for unit_id, name, amount in rows %}{% if amount %}<div style="width:{{ amount / total * 100 }}%;{{ unit_id|ad_css }}">{{ name }}</div>{% endif %}{% endfor %}</div>
 {% endmacro %}
 {% block page %}
-<p>{% if can_apply %}松竹梅の3つの案から1つ選び、下のボタンで確認へ進みます。{% elif proposal.judgements %}広告ごとに広告費を入れて保存すると、松竹梅の3つの案が出ます。{% else %}提案を作るには、広告のクリックと購入の記録が必要です。{% endif %}</p>
+<p>{% if can_apply %}松竹梅の3つの案から1つ選び、下のボタンで確認へ進みます。{% elif proposal.judgements %}広告費のCSVを取り込むと、松竹梅の3つの案が出ます。{% else %}提案を作るには、広告のクリックと購入の記録と、広告費が必要です。{% endif %}</p>
+<p>期間：{{ view.period.start }}〜{{ view.period.end }}（{{ view.period.days }}日間）　<a href="/admin?{{ view.query }}">期間を変える</a></p>
+
 {% if sample_count %}
 <p><mark>見本データ（架空）の購入 {{ sample_count }} 件を含みます。</mark></p>
 {% endif %}
 
 <h2>広告費と評価CPA</h2>
-<p class="muted">評価CPAは「広告費 ÷ 配った購入数」です。計測した購入と同じ期間の広告費を入れてください。まだ適用していない広告では、この額を「今の予算」として扱います（仮）。</p>
+<p class="muted">評価CPAは「広告費 ÷ 配った購入数」です。広告費は、取り込んだCSVから、選んだ期間の分を予算の単位（Googleはキャンペーン、Metaは広告セット）ごとに合計しています。まだ適用していない単位では、1日あたりの広告費を「今の予算」として扱います（仮）。</p>
 {% if proposal.already_applied %}<p><mark>前に適用した配分が「今の予算」になっています。評価CPAは適用前の計測のままなので、新しい計測結果が出るまでは、重ねて適用しないことをおすすめします。</mark></p>{% endif %}
+<form id="spend" method="post" action="/admin/spend?{{ query }}" enctype="multipart/form-data">
+  <label>広告費のCSV（5MBまで）
+    <input type="file" name="file" accept=".csv,text/csv" required>
+  </label>
+  {% if can_apply or not proposal.judgements %}<button type="submit" class="secondary outline">広告費を取り込む</button>{% endif %}
+  <p class="muted">列は「日付、媒体、キャンペーンID、キャンペーン名、広告セットID、広告セット名、費用」です。広告を出していない日は0円と書いてください。<a href="/admin/spend/sample.csv">見本のCSV</a></p>
+</form>
 {% if proposal.judgements %}
-<form id="budgets" method="post" action="/admin/budgets?{{ query }}">
 <div class="overflow-auto">
 <table>
-  <thead><tr><th>広告</th><th>広告費（円）</th><th class="num">今の予算</th><th class="num">配った購入数</th><th class="num">評価CPA</th><th class="num">最後だけで数えたCPA</th><th>判定</th></tr></thead>
+  <thead><tr><th>予算の単位</th><th class="num">広告費（合計）</th><th class="num">今の予算（1日）</th><th class="num">配った購入数</th><th class="num">評価CPA</th><th class="num">最後だけで数えたCPA</th><th>判定</th></tr></thead>
   <tbody>
   {% for j in proposal.judgements %}
     <tr>
-      <td><span class="chip" style="{{ j.ad.ad_id|ad_css }}">{{ j.ad.ad_id }}</span><br><small>{{ j.ad.source }}</small></td>
-      <td>
-        <input type="hidden" name="source" value="{{ j.ad.source }}">
-        <input type="hidden" name="ad_id" value="{{ j.ad.ad_id }}">
-        <input class="yen" type="number" name="amount" min="0" max="{{ max_budget }}" step="1" value="{{ j.ad.spend if j.ad.spend is not none else '' }}" aria-label="{{ j.ad.ad_id }} の広告費">
+      <td class="unit">{{ parts.chip(j.item.unit) }}
+        {% if counts[j.item.unit.key] %}<details><summary><small>中の広告</small></summary>
+          {% for a in counts[j.item.unit.key].ads %}<small>{{ a.source }} / {{ a.ad_id }}：{{ a.credited|num }}件</small><br>{% endfor %}
+        </details>{% endif %}
       </td>
-      <td class="num">{{ j.ad.budget|yen }}</td>
-      <td class="num">{{ j.ad.purchases|num }}</td>
+      <td class="num">{{ j.item.spend|yen }}</td>
+      <td class="num">{{ j.item.budget|yen }}</td>
+      <td class="num">{{ j.item.purchases|num }}</td>
       <td class="num">{{ j.cpa|yen }}</td>
       <td class="num">{{ j.last_click_cpa|yen }}</td>
-      <td>{{ j.verdict }}{% if j.reason %}<br><small>{{ j.reason }}</small>{% endif %}</td>
+      <td class="{{ "text" if j.reason else "num" }}">{{ j.verdict }}{% if j.reason %}<br><small>{{ j.reason }}</small>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
-{% if proposal.average_cpa %}<p>平均の評価CPA：<strong>{{ proposal.average_cpa|yen }}</strong>　<span class="muted">これより安い広告を増やし、高い広告を削ります。</span></p>{% endif %}
-{% if can_apply %}<button type="submit" class="secondary outline">広告費を保存して提案を作り直す</button>{% endif %}
-</form>
+{% if proposal.average_cpa %}<p>平均の評価CPA：<strong>{{ proposal.average_cpa|yen }}</strong>　<span class="muted">これより安い単位を増やし、高い単位を削ります。</span></p>{% endif %}
 {% else %}
 <p class="notice"><strong>まだ接触の記録がありません。</strong><br>下の「見本データを入れて試す」を押すか、<a href="/admin/links?{{ query }}">テスト用URL</a>から広告のクリックと購入を記録してください。</p>
 {% endif %}
 
 <h2>3つの配分案</h2>
 {% if proposal.plans %}
-<p>総予算 <strong>{{ proposal.total_budget|yen }}</strong> は変えません。今の予算での購入数は {{ proposal.current_purchases|num }} 件です。</p>
+<p>1日の総予算 <strong>{{ proposal.total_budget|yen }}</strong> は変えません。今の予算での購入数は {{ proposal.current_purchases|round(1)|num }} 件です。</p>
 <div class="muted">今の配分</div>
 {{ stack(current_rows, proposal.total_budget) }}
 
 {% for p in proposal.plans|reverse %}
 <article class="plan">
   <header>
-    <h3>{% if p.moved %}<label><input type="radio" name="plan" value="{{ p.name }}" form="choose-plan" required{% if p.name == chosen %} checked{% endif %}>{{ p.name }}：良い広告を＋{{ p.target_percent }}%</label>{% else %}{{ p.name }}：良い広告を＋{{ p.target_percent }}%{% endif %}</h3>
-    {% if p.capped %}<div>＋{{ p.target_percent }}%の予定が＋{{ "%.1f"|format(p.actual_percent) }}%になりました。削る側の広告が、下限（今の予算の{{ floor }}%）に達したためです。</div>{% endif %}
+    <h3>{% if p.moved %}<label><input type="radio" name="plan" value="{{ p.name }}" form="choose-plan" required{% if p.name == chosen %} checked{% endif %}>{{ p.name }}：良い単位を＋{{ p.target_percent }}%</label>{% else %}{{ p.name }}：良い単位を＋{{ p.target_percent }}%{% endif %}</h3>
+    {% if p.capped %}<div>＋{{ p.target_percent }}%の予定が＋{{ "%.1f"|format(p.actual_percent) }}%になりました。削る側の単位が、下限（今の予算の{{ floor }}%）に達したためです。</div>{% endif %}
     {% if p.same_as %}<div>{{ p.name }}と{{ p.same_as }}は同じ配分です。</div>{% endif %}
   </header>
   {{ stack(plan_rows[p.name], proposal.total_budget) }}
-  <p>動かす額 <strong>{{ p.moved|yen }}</strong> ／ 見込みの購入数 <strong>{{ "%.1f"|format(p.expected_total) }} 件（推定）</strong></p>
+  <p>動かす額 <strong>1日{{ p.moved|yen }}</strong> ／ 見込みの購入数 <strong>{{ "%.1f"|format(p.expected_total) }} 件（推定）</strong></p>
   <div class="overflow-auto">
   <table>
-    <thead><tr><th>広告</th><th class="num">今の予算</th><th class="num">新しい予算</th><th class="num">差</th><th class="num">見込みの購入数（推定）</th></tr></thead>
+    <thead><tr><th>予算の単位</th><th class="num">今の予算（1日）</th><th class="num">新しい予算（1日）</th><th class="num">差</th><th class="num">見込みの購入数（推定）</th></tr></thead>
     <tbody>
     {% for r in p.rows %}
       <tr>
-        <td><span class="chip" style="{{ r.ad.ad_id|ad_css }}">{{ r.ad.ad_id }}</span></td>
-        <td class="num">{{ r.ad.budget|yen }}</td>
+        <td class="unit">{{ parts.chip(r.item.unit) }}</td>
+        <td class="num">{{ r.item.budget|yen }}</td>
         <td class="num"><strong>{{ r.new_budget|yen }}</strong></td>
         <td class="num">{{ "＋" if r.diff > 0 }}{{ r.diff|yen }}</td>
-        <td class="num">{{ r.current|num }} → {{ "%.1f"|format(r.expected) }}</td>
+        <td class="num">{{ r.current|round(1)|num }} → {{ "%.1f"|format(r.expected) }}</td>
       </tr>
     {% endfor %}
     </tbody>
@@ -79,31 +86,34 @@
   {% if not p.moved %}<p>動かせる額がないため、この案は選べません。</p>{% endif %}
 </article>
 {% endfor %}
-<p class="muted">見込みは「新しい予算 ÷ 評価CPA」の単純計算です。予算を増やすと効率が落ちることや、変更直後に媒体の学習がやり直しになることは含みません。予算は、次の確認画面で「適用」を押すまで変わりません。</p>
+<p class="muted">見込みは「新しい予算 × 期間の日数 ÷ 評価CPA」の単純計算です。予算を増やすと効率が落ちることや、変更直後に媒体の学習がやり直しになることは含みません。予算は、次の確認画面で「適用」を押すまで変わりません。</p>
 {% else %}
-<p class="notice"><strong>まだ提案を出せません。</strong><br>広告費を入力し、配った購入数が{{ min_purchases }}件以上で、評価CPAに差がある広告が2つ以上必要です。</p>
+<p class="notice"><strong>まだ提案を出せません。</strong><br>広告費のCSVを取り込み、配った購入数が{{ min_purchases }}件以上で、評価CPAに差がある単位が2つ以上必要です。</p>
 {% endif %}
 
 {% if proposal.judgements %}
 <form method="post" action="/admin/sample?{{ query }}">
   <button type="submit" class="secondary outline">見本データを入れる</button>
-  <small>架空の購入43件を追加し、ad_001〜ad_003の広告費と今の予算を見本の金額に戻します。自分でクリックした記録は残ります。</small>
+  <small>架空の購入43件を追加し、adset_001〜adset_003の直近30日と今日の広告費を見本の金額にします。今の予算も戻します。自分でクリックした記録は残ります。期間は昨日までの30日間に戻ります。</small>
 </form>
 {% endif %}
 {% endblock %}
 {% block next %}
 {% if can_apply %}
 <form id="choose-plan" method="get" action="/admin/apply">
-  <input type="hidden" name="lookback" value="{{ lookback }}">
+  <input type="hidden" name="start" value="{{ view.period.start }}">
+  <input type="hidden" name="end" value="{{ view.period.end }}">
+  <input type="hidden" name="lookback" value="{{ view.lookback }}">
   <button type="submit">次へ：選んだ案を確認する</button>
   <small>まだ予算は変わりません。</small>
 </form>
 {% elif proposal.judgements %}
-<button type="submit" form="budgets">広告費を保存して提案を作る</button>
+<button type="submit" form="spend">広告費のCSVを取り込む</button>
+<small>上の「広告費のCSV」でファイルを選んでから押してください。</small>
 {% else %}
 <form method="post" action="/admin/sample?{{ query }}">
   <button type="submit">見本データを入れて試す</button>
-  <small>架空の購入43件と広告費を入れます。</small>
+  <small>架空の購入43件と広告費を入れます。期間は昨日までの30日間に戻ります。</small>
 </form>
 {% endif %}
 {% endblock %}

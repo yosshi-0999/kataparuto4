@@ -3,8 +3,8 @@
    各画面で決める値
      step     今の段階（1〜3）。本筋以外の画面では決めない
      finished 適用まで終わったら True
-   query は、どの画面でも引き継ぐ集計の条件。期間の指定（バック-2）を足すときは、ここに加える。 #}
-{% set query = "lookback=" ~ lookback %}
+   query は、どの画面でも引き継ぐ集計の条件（期間とルックバック）。どの画面にも view を渡す。 #}
+{% set query = view.query %}
 {% block content %}
 <nav class="admin-nav">
   <ul><li><h1>{{ self.title() }}</h1></li></ul>

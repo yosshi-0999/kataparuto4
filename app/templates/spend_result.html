@@ -1,0 +1,17 @@
+{% extends "admin_base.html" %}
+{% set step = 2 %}
+{% block title %}{{ "広告費を取り込みました" if page.saved_rows else "取り込めませんでした" }}{% endblock %}
+{% block page %}
+{% if page.saved_rows %}
+<p class="success">{{ page.period.start }}〜{{ page.period.end }}の、{{ page.unit_count }}単位、{{ page.saved_rows }}件を保存しました。</p>
+{% else %}
+<p class="notice">間違いが{{ page.error_count }}件あります。直してから、もう一度取り込んでください。<strong>1行も保存していません。</strong></p>
+<ul>
+  {% for e in page.errors %}<li>{% if e.line %}{{ e.line }}行目：{% endif %}{{ e.message }}</li>{% endfor %}
+</ul>
+{% if page.error_count > page.errors|length %}<p>最初の{{ page.errors|length }}件だけを表示しています。</p>{% endif %}
+{% endif %}
+{% endblock %}
+{% block next %}
+<a role="button" href="/admin/proposal?{{ query }}">{{ "この期間で提案を見る" if page.saved_rows else "提案に戻って取り込み直す" }}</a>
+{% endblock %}

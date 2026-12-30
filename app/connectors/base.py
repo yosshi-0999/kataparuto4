@@ -1,16 +1,15 @@
 """予算の適用先が満たす形。"""
 from dataclasses import dataclass
-from typing import Optional, Protocol
+from typing import Protocol
+
+from app.contract import Unit
 
 
 @dataclass(frozen=True)
 class BudgetChange:
-    source: str
-    ad_id: str
+    unit: Unit  # 予算を変えるキャンペーンか広告セット
     before: int
     after: int
-    campaign_id: Optional[str] = None
-    adset_id: Optional[str] = None
 
 
 @dataclass(frozen=True)

@@ -1,15 +1,17 @@
 {% extends "admin_base.html" %}
 {% set step = 3 if plan_name else None %}
+{% import "preview/_parts.html" as parts %}
 {% block title %}{{ heading }}{% endblock %}
 {% block page %}
+{% if plan_name %}<p>期間：{{ view.period.start }}〜{{ view.period.end }}（{{ view.period.days }}日間）</p>{% endif %}
 <p>内容を確認し、名前を入れて「{{ submit_label }}」を押してください。まだ何も変わっていません。</p>
 <div class="overflow-auto">
 <table>
-  <thead><tr><th>広告</th><th class="num">変更前</th><th class="num">変更後</th><th class="num">差</th></tr></thead>
+    <thead><tr><th>予算の単位</th><th class="num">変更前（1日）</th><th class="num">変更後（1日）</th><th class="num">差</th></tr></thead>
   <tbody>
   {% for c in changes %}
     <tr>
-      <td><span class="chip" style="{{ c.ad_id|ad_css }}">{{ c.ad_id }}</span><br><small>{{ c.source }}</small></td>
+      <td class="unit">{{ parts.chip(c.unit) }}</td>
       <td class="num">{{ c.before|yen }}</td>
       <td class="num"><strong>{{ c.after|yen }}</strong></td>
       <td class="num">{{ "＋" if c.after > c.before }}{{ (c.after - c.before)|yen }}</td>

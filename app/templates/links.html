@@ -15,5 +15,5 @@
 <p class="muted">飛び先URLは <code>{{ base }}/lp</code> にしてください。</p>
 {% endblock %}
 {% block next %}
-<a role="button" href="/admin?{{ query }}">購入まで試したら、計測結果を見る</a>
+<a role="button" href="/admin?{{ with_today.query }}">購入まで試したら、計測結果を見る</a>
 {% endblock %}

@@ -1,47 +1,52 @@
 {% extends "admin_base.html" %}
-{% set step = 3 if done and not done.reverts_id else None %}
-{% set finished = step and done_ok == done_total %}
-{% block title %}{{ '適用の結果' if done and not done.reverts_id else '適用の履歴' }}{% endblock %}
+{% set applied = done and not done.reverts_id %}
+{% set ok_count = done["items"]|selectattr("status", "equalto", "done")|list|length if done else 0 %}
+{% set all_ok = done and ok_count == done["items"]|length %}
+{% set step = 3 if applied else None %}
+{% set finished = applied and all_ok %}
+{% import "preview/_parts.html" as parts %}
+{% block title %}{{ '適用の結果' if applied else '適用の履歴' }}{% endblock %}
 {% block page %}
 {% if done %}
 {% set action = "元に戻す操作" if done.reverts_id else "適用" %}
-<div class="{{ 'success' if done_ok == done_total else 'notice' }}" role="status">
-  {% if done_ok == done_total %}
+<div class="{{ 'success' if all_ok else 'notice' }}" role="status">
+  {% if all_ok %}
   <strong>「{{ done.plan_name }}」の{{ action }}が完了しました。</strong><br>
   {% if done.connector == "csv" %}広告の実際の予算は、まだ変わっていません。次に、下の「変更一覧をCSVで書き出す」を押し、CSVを見ながら媒体の管理画面で変更してください。{% else %}変更した内容は、下の表で確認できます。{% endif %}
-  {% elif done_ok %}
-  <strong>「{{ done.plan_name }}」の{{ action }}は、{{ done_total }}件のうち{{ done_ok }}件だけ成功しました。</strong><br>
-  成功しなかった広告を、下の表の「結果」で確認してください。
+  {% elif ok_count %}
+  <strong>「{{ done.plan_name }}」の{{ action }}は、{{ done["items"]|length }}件のうち{{ ok_count }}件だけ成功しました。</strong><br>
+  成功しなかった単位を、下の表の「結果」で確認してください。
   {% else %}
   <strong>「{{ done.plan_name }}」の{{ action }}は、成功していません。</strong><br>
   理由を、下の表の「結果」で確認してください。
   {% endif %}
 </div>
 {% endif %}
-{% for h in history %}
+{% set statuses = {"done": "成功", "failed": "失敗", "waiting": "待ち"} %}
+{% for job in page.jobs %}
 <article>
   <header>
-    <strong>{{ h.job.plan_name }}{% if h.job.reverts_id %}の適用を元に戻した{% else %}を適用{% endif %}</strong>{% if h.job.reverted %}（元に戻し済み）{% endif %}<br>
-    <small>{{ h.job.created_at|jst }} ／ {{ h.job.operator }} ／ 番号 {{ h.job.id }}{% if h.job.reverts_id %}（番号 {{ h.job.reverts_id }} の取り消し）{% endif %}</small>
+    <strong>{{ job.plan_name }}{% if job.reverts_id %}の適用を元に戻した{% else %}を適用{% endif %}</strong>{% if job.reverted %}（元に戻し済み）{% endif %}<br>
+    <small>{{ job.created_at|jst }} ／ {{ job.operator }} ／ 番号 {{ job.id }}{% if job.reverts_id %}（番号 {{ job.reverts_id }} の取り消し）{% endif %}</small>
   </header>
   <div class="overflow-auto">
   <table>
-    <thead><tr><th>広告</th><th class="num">変更前</th><th class="num">変更後</th><th>結果</th></tr></thead>
+        <thead><tr><th>予算の単位</th><th class="num">変更前（1日）</th><th class="num">変更後（1日）</th><th>結果</th></tr></thead>
     <tbody>
-    {% for i in h.changes %}
+    {% for i in job.items %}
       <tr>
-        <td><span class="chip" style="{{ i.ad_id|ad_css }}">{{ i.ad_id }}</span></td>
+        <td class="unit">{{ parts.chip(i.unit) }}</td>
         <td class="num">{{ i.before|yen }}</td>
         <td class="num"><strong>{{ i.after|yen }}</strong></td>
-        <td>{{ i.status }}{% if i.message %}<br><small>{{ i.message }}</small>{% endif %}</td>
+        <td class="unit">{{ statuses[i.status] }}{% if i.message %}<br><small>{{ i.message }}</small>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
-  {% if h.job.connector == "csv" %}<p class="muted">CSVを書き出しただけでは、広告の実際の予算は変わりません。CSVを見ながら媒体の管理画面で変更してください。</p>{% endif %}
-  <a role="button"{% if not (done and h.job.id == done.id) %} class="secondary outline"{% endif %} href="/admin/history/{{ h.job.id }}.csv">変更一覧をCSVで書き出す</a>
-  {% if h.job.id == revertable_id %}<a role="button" class="secondary outline" href="/admin/history/{{ h.job.id }}/revert?{{ query }}">元に戻す</a>{% endif %}
+  {% if job.connector == "csv" %}<p class="muted">CSVを書き出しただけでは、広告の実際の予算は変わりません。CSVを見ながら媒体の管理画面で変更してください。</p>{% endif %}
+  <a role="button"{% if not (done and job.id == done.id) %} class="secondary outline"{% endif %} href="/admin/history/{{ job.id }}.csv">変更一覧をCSVで書き出す</a>
+  {% if job.revertable %}<a role="button" class="secondary outline" href="/admin/history/{{ job.id }}/revert?{{ query }}">元に戻す</a>{% endif %}
 </article>
 {% else %}
 <p class="notice"><strong>まだ適用していません。</strong><br><a href="/admin/proposal?{{ query }}">予算配分の提案</a>で案を選ぶと、適用できます。</p>
