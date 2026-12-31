@@ -13,8 +13,22 @@
 {%- else %}{{ unit(u) }}{% endif %}
 {%- endmacro %}
 
+{# 媒体間の予算移動を表示する #}
 {% macro transfer(t) -%}
-{% if t %}{{ platforms[t.from_platform] }}から{{ platforms[t.to_platform] }}へ1日{{ t.amount|yen }}{% else %}媒体間の移動なし{% endif %}
+  {% if t %}
+  <div class="platform-transfer">
+    <strong>{{ platforms[t.from_platform] }}</strong>
+    <div class="platform-transfer-arrow">
+      <span>1日 {{ t.amount|yen }}</span>
+      <span class="transfer-arrow-symbol">→</span>
+    </div>
+    <strong>{{ platforms[t.to_platform] }}</strong>
+  </div>
+  {% else %}
+  <div class="platform-transfer-none">
+    媒体間の予算移動なし
+  </div>
+  {% endif %}
 {%- endmacro %}
 
 {% macro diff(v) %}{{ "＋" if v > 0 }}{{ v|yen }}{% endmacro %}

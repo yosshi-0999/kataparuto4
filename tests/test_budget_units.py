@@ -35,7 +35,6 @@ def check_transfer(html, transfer):
     else:
         assert "媒体間の予算移動なし" in html
 
-
 # 提案画面の媒体別予算カードを確認する
 @pytest.mark.parametrize("case", CASES["proposal"])
 def test_platform_budget_cards(case):
@@ -47,7 +46,8 @@ def test_platform_budget_cards(case):
     assert response.status_code == 200
 
     cards = re.findall(
-        r'<div class="platform-budget-card">(.*?)</div>\s*</div>\s*</div>',
+        r'<div class="platform-budget-card" data-platform="([^"]+)">'
+        r'(.*?)(?=<div class="platform-budget-card"|</section>)',
         response.text,
         re.S,
     )
@@ -60,12 +60,11 @@ def test_platform_budget_cards(case):
 
     assert len(cards) == len(platforms)
 
-    for card, t in zip(cards, platforms):
+    for (platform, card), t in zip(cards, platforms):
+        assert platform == t.platform
         assert PLATFORMS[t.platform] in card
         assert f"{t.before:,}円" in card
         assert f"{t.after:,}円" in card
-
-
 # 提案画面の媒体間の移動表示を確認する
 @pytest.mark.parametrize("case", CASES["proposal"])
 def test_proposal_transfer(case):

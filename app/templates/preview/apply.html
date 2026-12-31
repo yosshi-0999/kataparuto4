@@ -15,23 +15,7 @@
 <!-- 媒体間の予算移動 -->
 <section class="platform-budget-section">
   <h4>媒体間の予算移動</h4>
-
-  {% if page.transfer %}
-  <div class="platform-transfer">
-    <strong>{{ parts.platforms[page.transfer.from_platform] }}</strong>
-
-    <div class="platform-transfer-arrow">
-      <span>1日 {{ page.transfer.amount|yen }}</span>
-      <span class="transfer-arrow-symbol">→</span>
-    </div>
-
-    <strong>{{ parts.platforms[page.transfer.to_platform] }}</strong>
-  </div>
-  {% else %}
-  <div class="platform-transfer-none">
-    媒体間の予算移動なし
-  </div>
-  {% endif %}
+  {{ parts.transfer(page.transfer) }}
 </section>
 
 {% if page.already_applied and page.mode == "apply" %}
