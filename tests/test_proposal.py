@@ -77,8 +77,8 @@ def test_sample_to_proposal_page():
         client.post("/admin/sample")
         client.post("/admin/sample")  # 2回押しても増えない
         page = client.get("/admin/proposal").text
-        assert "見本データ（架空）の購入 43 件" in page
-        for text in ("松：", "竹：", "梅：", "20,000円", "48.8 件（推定）"):
+        assert "見本データ（架空）の購入 45 件" in page
+        for text in ("松：", "竹：", "梅：", "50,000円", "60.0 件（推定）"):
             assert text in page
 
         client.post("/admin/reset")
