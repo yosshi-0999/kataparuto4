@@ -131,8 +131,8 @@ def test_apply_and_revert_across_platforms(client):
     assert start["other:tiktok"] is None and start["google:unknown"] is None
 
     for plan in client.get("/admin/proposal").context["proposal"].plans:
-        assert sum(r.new_budget for r in plan.rows) == sum(b or 0 for b in start.values())
-        assert all(r.new_budget * 2 >= r.item.budget for r in plan.rows)
+        assert sum(r.new_budget or 0 for r in plan.rows) == sum(b or 0 for b in start.values())
+        assert all(r.new_budget * 2 >= r.item.budget for r in plan.rows if r.item.budget)
         assert {r.item.unit.key for r in plan.rows if r.diff} <= set(keys)
 
     job = submit(client, "/admin/apply?plan=松").context["page"].jobs[0]

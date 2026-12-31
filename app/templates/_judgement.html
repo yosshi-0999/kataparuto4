@@ -1,0 +1,16 @@
+{# 計測と提案で共通の、判定の表示 #}
+{% set words = {"増やす": "良い", "削る": "悪い", "変えない": "平均と同じ"} %}
+
+{# 平均と比べた良い・悪い。判定できなければ「―」 #}
+{% macro word(verdict) %}{{ words.get(verdict, "―") }}{% endmacro %}
+
+{# 最後だけの判定と、評価CPAの判定が逆になっている目印 #}
+{% macro inversion(j) -%}
+{% if j.inversion == "undervalued" %}<div class="notice"><small><strong>逆転</strong>：{% if j.item.last_click %}最後だけだと悪く見えるが、実際は良い{% else %}最後だけだと0件に見えるが、実際は良い{% endif %}</small></div>
+{%- elif j.inversion == "overvalued" %}<div class="notice"><small><strong>逆転</strong>：最後だけだと良く見えるが、実際は悪い</small></div>{% endif %}
+{%- endmacro %}
+
+{# 判定できない理由（足りないものと、直し方） #}
+{% macro unjudged(j) -%}
+<div class="notice"><strong>{{ j.unjudged_title }}</strong><br><small>{{ j.unjudged_help }}</small></div>
+{%- endmacro %}
