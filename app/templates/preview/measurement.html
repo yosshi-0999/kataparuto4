@@ -117,7 +117,7 @@
 {% if page.units %}
 <p>平均の評価CPA：{{ parts.cpa(page.average_cpa) }} ／ 最後だけで数えた平均：{{ parts.cpa(page.average_last_click_cpa) }}</p>
 <div class="overflow-auto">
-<table>
+<table class="measurement-table">
   <thead><tr><th>単位</th><th class="num">認知</th><th class="num">決め手</th><th class="num">配った購入数</th><th class="num">最後だけ</th><th class="num">広告費（期間）</th><th class="num">評価CPA</th><th class="num">最後だけのCPA</th><th>判定</th></tr></thead>
   <tbody>
   {% for r in page.units %}

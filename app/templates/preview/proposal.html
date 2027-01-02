@@ -82,7 +82,7 @@
       {% set diff = t.after - t.before %}
       {% set action = "up" if diff > 0 else "down" if diff < 0 else "keep" %}
 
-      <div class="platform-budget-card" data-platform="{{ t.platform }}"></div>
+      <div class="platform-budget-card" data-platform="{{ t.platform }}">
         <h5>{{ parts.platforms[t.platform] }}</h5>
 
         <div class="proposal-budget-grid">
