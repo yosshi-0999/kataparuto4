@@ -43,13 +43,16 @@ def test_few_purchases_or_missing_budget_is_not_moved():
     assert [j.verdict for j in p.judgements] == [UP, DOWN, UNKNOWN, UNKNOWN]
     for plan in p.plans:
         assert budgets(plan)["FEW"] == 50_000
-        assert "NONE" not in budgets(plan)
+        assert budgets(plan)["NONE"] is None  # 予算は分からないが、理由は出す
 
 
 def test_units_that_cannot_be_changed_are_not_moved():
     unknown, other = unit_for("google", None, None), unit_for("tiktok", "c", "s")
     p = propose([ad("A", 100_000, 20), ad("B", 100_000, 5), UnitInput(unknown, 90_000, 9), UnitInput(other, 90_000, 9)])
-    assert [(j.verdict, j.reason) for j in p.judgements[2:]] == [(UNKNOWN, "単位が不明"), (UNKNOWN, "対象外の媒体")]
+    assert [(j.verdict, j.unjudged_reason) for j in p.judgements[2:]] == [
+        (UNKNOWN, "unit_unknown"),
+        (UNKNOWN, "unsupported_platform"),
+    ]
     assert p.average_cpa == 200_000 / 25  # 平均にも入れない
     for plan in p.plans:
         assert all(r.diff == 0 for r in plan.rows if r.item.unit.status != "ok")
@@ -99,6 +102,6 @@ def test_days_and_applied_budget():
 def test_missing_days_are_not_judged():
     gap = (DateRange(date(2026, 11, 3), date(2026, 11, 3)),)
     lack = UnitInput(make_unit("meta", "LACK"), 290, 10, days=30, missing=gap)
-    (judged,), average = judge([lack])
+    (judged,), average, _ = judge([lack])
     assert (judged.verdict, judged.cpa, average, lack.budget) == (UNKNOWN, None, None, 10)
-    assert "広告費が1日分足りません（11/3）" in judged.reason
+    assert "広告費が1日分足りません（11/3）" in judged.unjudged_title

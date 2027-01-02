@@ -7,9 +7,16 @@
 
 <p>
   予算の合計（1日あたり）：
-  {{ page.total_before|yen }} → {{ page.total_after|yen }}
-  ／ {{ parts.transfer(page.transfer) }}
+  <strong>{{ page.total_before|yen }}</strong>
+  →
+  <strong>{{ page.total_after|yen }}</strong>
 </p>
+
+<!-- 媒体間の予算移動 -->
+<section class="platform-budget-section">
+  <h4>媒体間の予算移動</h4>
+  {{ parts.transfer(page.transfer) }}
+</section>
 
 {% if page.already_applied and page.mode == "apply" %}
 <p><mark>前に適用した配分に、さらに重ねて変更します。</mark></p>

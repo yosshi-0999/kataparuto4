@@ -231,6 +231,7 @@ def admin(request: Request, view: View = Depends(get_view), session: Session = D
             "journeys": journeys[:JOURNEYS_SHOWN],
             "sample_count": count_sample(session, view.period),
             "results": results,
+            "proposal": load_proposal(session, view, journeys)[0],
             "units": [replace(c, unit=with_name(c.unit, known)) for c in count_by_unit(journeys)],
             "no_touch": no_touch,
             "purchase_count": len(journeys),
@@ -254,9 +255,9 @@ def known_units(session: Session) -> dict[str, Unit]:
     return collect_units(saved + [unit_for(*row) for row in clicked])
 
 
-def load_proposal(session: Session, view: View) -> tuple[Proposal, dict[str, UnitCount]]:
-    """松竹梅の提案と、単位ごとの件数（中の広告の内訳を含む）を返す。"""
-    counts = {c.unit.key: c for c in count_by_unit(load_journeys(session, view))}
+def load_proposal(session: Session, view: View, journeys=None) -> tuple[Proposal, dict[str, UnitCount]]:
+    """松竹梅の提案と、単位ごとの件数（中の広告の内訳を含む）を返す。journeys は、読み込み済みなら渡す。"""
+    counts = {c.unit.key: c for c in count_by_unit(load_journeys(session, view) if journeys is None else journeys)}
     period = view.period
     rows = session.exec(select(DailySpend).where(DailySpend.day >= period.start, DailySpend.day <= period.end))
     spends = summarize(((r.unit.key, r.day, r.amount) for r in rows), period)
@@ -268,6 +269,7 @@ def load_proposal(session: Session, view: View) -> tuple[Proposal, dict[str, Uni
             UnitInput(
                 unit, spend.total if spend else None, c.credited if c else 0.0, c.last_click if c else 0,
                 applied.get(key), period.days, spend.missing if spend else (),
+                c.awareness if c else 0.0,
             )
         )
     return propose(sorted(items, key=lambda i: (-i.purchases, i.unit.key))), counts
@@ -377,12 +379,12 @@ def apply_error(request: Request, exc: ApplyError):
     )
 
 
-def find_changes(session: Session, plan_name: str, view: View):
+def find_plan(session: Session, plan_name: str, view: View):
     proposal, _ = load_proposal(session, view)
     plan = next((p for p in proposal.plans if p.name == plan_name), None)
     if plan is None:
         raise ApplyError("選んだ配分案が見つかりません。計測結果が変わった可能性があります。")
-    return proposal, plan_changes(plan)
+    return proposal, plan
 
 
 def find_job(session: Session, job_id: int) -> ApplyJob:
@@ -420,10 +422,12 @@ def result_page(job: ApplyJob, view: View) -> RedirectResponse:
 def admin_apply_confirm(
     request: Request, plan: str, view: View = Depends(get_view), session: Session = Depends(get_session)
 ):
-    proposal, changes = find_changes(session, plan, view)
+    proposal, chosen = find_plan(session, plan, view)
     return confirm_page(
         request,
-        changes,
+        plan_changes(chosen),
+        reasons={r.item.unit.key: r.reason for r in chosen.rows},
+        unchanged=[r for r in chosen.rows if not r.diff],
         heading=f"「{plan}」を適用しますか",
         action=f"/admin/apply?{view.query}",
         back=f"/admin/proposal?{view.query}&{urlencode({'plan': plan})}",
@@ -445,8 +449,8 @@ def admin_apply(
 ):
     job = already_run(session, key)
     if job is None:
-        _, changes = find_changes(session, plan, view)
-        job = run_job(session, get_applier(), key, operator, plan, changes, confirmed)
+        _, chosen = find_plan(session, plan, view)
+        job = run_job(session, get_applier(), key, operator, plan, plan_changes(chosen), confirmed)
     return result_page(job, view)
 
 

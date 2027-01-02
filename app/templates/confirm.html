@@ -7,7 +7,7 @@
 <p>内容を確認し、名前を入れて「{{ submit_label }}」を押してください。まだ何も変わっていません。</p>
 <div class="overflow-auto">
 <table>
-    <thead><tr><th>予算の単位</th><th class="num">変更前（1日）</th><th class="num">変更後（1日）</th><th class="num">差</th></tr></thead>
+    <thead><tr><th>予算の単位</th><th class="num">変更前（1日）</th><th class="num">変更後（1日）</th><th class="num">差</th>{% if reasons %}<th>理由</th>{% endif %}</tr></thead>
   <tbody>
   {% for c in changes %}
     <tr>
@@ -15,11 +15,18 @@
       <td class="num">{{ c.before|yen }}</td>
       <td class="num"><strong>{{ c.after|yen }}</strong></td>
       <td class="num">{{ "＋" if c.after > c.before }}{{ (c.after - c.before)|yen }}</td>
+      {% if reasons %}<td class="text"><small>{{ reasons[c.unit.key] }}</small></td>{% endif %}
     </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
+{% if unchanged %}
+<h2>動かさない単位</h2>
+{% for r in unchanged %}
+<p>{{ parts.chip(r.item.unit) }}<br>1日 {{ r.item.budget|yen }}。{{ r.reason }}</p>
+{% endfor %}
+{% endif %}
 {% if already_applied %}<p><mark>前に適用した配分に、さらに重ねて変更します。評価CPAは適用前の計測のままです。</mark></p>{% endif %}
 {% if not updates_platform %}
 <p>今はAdasi.aiとつながっていないため、<strong>広告の実際の予算は変わりません</strong>。適用すると、変更一覧をCSVで書き出せます。</p>
