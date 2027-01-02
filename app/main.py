@@ -23,6 +23,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
@@ -126,6 +127,19 @@ class View:
 
 def get_view(start: str = "", end: str = "", lookback: int = DEFAULT_LOOKBACK_DAYS) -> View:
     return View(parse_period(start, end, today_jst()), max(1, min(lookback, 365)))
+
+
+def view_or_default(request: Request) -> View:
+    """エラーの画面で使う集計の条件。URLの指定が正しくない項目は、初めの値に戻す。"""
+    params = request.query_params
+    try:
+        lookback = int(params.get("lookback", DEFAULT_LOOKBACK_DAYS))
+    except ValueError:
+        lookback = DEFAULT_LOOKBACK_DAYS
+    try:
+        return get_view(params.get("start", ""), params.get("end", ""), lookback)
+    except PeriodError:
+        return get_view(lookback=lookback)
 
 
 def load_journeys(session: Session, view: View):
@@ -262,7 +276,9 @@ def load_proposal(session: Session, view: View, journeys=None) -> tuple[Proposal
 
 
 @app.get("/admin/proposal", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-def admin_proposal(request: Request, view: View = Depends(get_view), session: Session = Depends(get_session)):
+def admin_proposal(
+    request: Request, plan: str = "", view: View = Depends(get_view), session: Session = Depends(get_session)
+):
     proposal, counts = load_proposal(session, view)
 
     def label(unit: Unit) -> tuple[str, str]:
@@ -274,6 +290,7 @@ def admin_proposal(request: Request, view: View = Depends(get_view), session: Se
         "proposal.html",
         {
             "proposal": proposal,
+            "chosen": plan,  # 確認画面から戻ったときに、選んでいた案
             "counts": counts,
             "current_rows": [(*label(j.item.unit), j.item.budget or 0) for j in proposal.judgements],
             "plan_rows": {p.name: [(*label(r.item.unit), r.new_budget) for r in p.rows] for p in proposal.plans},
@@ -299,7 +316,9 @@ def save_spend(session: Session, rows: list[SpendRow]) -> None:
 
 
 @app.post("/admin/spend", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-def admin_spend(request: Request, file: UploadFile = File(), session: Session = Depends(get_session)):
+def admin_spend(
+    request: Request, file: UploadFile = File(), view: View = Depends(get_view), session: Session = Depends(get_session)
+):
     """広告費CSVを取り込む。1つでも間違いがあれば、1行も保存しない。"""
     result = parse_spend_csv(file.file.read(MAX_BYTES + 1))  # 大きすぎるファイルは、上限を超えた分まで読まない
     period = None
@@ -307,6 +326,7 @@ def admin_spend(request: Request, file: UploadFile = File(), session: Session = 
         save_spend(session, result.rows)
         days = DateRange(min(r.day for r in result.rows), max(r.day for r in result.rows))
         period = Period(start=days.start, end=days.end, days=days.days)
+        view = replace(view, period=days)  # 続きの画面は、取り込んだ期間で開く
     page = SpendImportPage(
         saved_rows=len(result.rows),
         unit_count=len({(r.platform, r.unit_id) for r in result.rows}),
@@ -315,7 +335,7 @@ def admin_spend(request: Request, file: UploadFile = File(), session: Session = 
         errors=[SpendImportError(line=e.line, message=e.message) for e in result.errors[:ERRORS_SHOWN]],
     )
     return templates.TemplateResponse(
-        request, "spend_result.html", {"page": page}, status_code=400 if result.errors else 200
+        request, "spend_result.html", {"page": page, "view": view}, status_code=400 if result.errors else 200
     )
 
 
@@ -330,22 +350,33 @@ def admin_spend_sample():
 
 
 @app.post("/admin/sample", dependencies=[Depends(require_admin)])
-def admin_sample(session: Session = Depends(get_session)):
+def admin_sample(back: str = "", view: View = Depends(view_or_default), session: Session = Depends(get_session)):
+    """見本データを入れて、押した画面（計測か提案）に戻る。期間は、見本の日付が入る初めの30日間に戻す。"""
     load_sample(session)
-    return RedirectResponse("/admin/proposal", status_code=303)
+    path = "/admin" if back == "measurement" else "/admin/proposal"
+    return RedirectResponse(f"{path}?lookback={view.lookback}", status_code=303)
 
 
 # ---- 適用と履歴 ----
 @app.exception_handler(PeriodError)
 def period_error(request: Request, exc: PeriodError):
     return templates.TemplateResponse(
-        request, "message.html", {"heading": "集計できませんでした", "message": str(exc)}, status_code=400
+        request,
+        "message.html",
+        {"kind": "period", "message": str(exc), "view": view_or_default(request)},
+        status_code=400,
     )
 
 
 @app.exception_handler(ApplyError)
 def apply_error(request: Request, exc: ApplyError):
-    return templates.TemplateResponse(request, "message.html", {"message": str(exc)}, status_code=409)
+    kind = "revert" if request.url.path.startswith("/admin/history") else "apply"
+    return templates.TemplateResponse(
+        request,
+        "message.html",
+        {"kind": kind, "message": str(exc), "view": view_or_default(request)},
+        status_code=409,
+    )
 
 
 def find_plan(session: Session, plan_name: str, view: View):
@@ -378,9 +409,13 @@ def confirm_page(request: Request, changes, **context):
     )
 
 
-def already_run(session: Session, key: str) -> bool:
-    """同じ確認画面からの2回目の送信（ボタンの連打や再読み込み）か。"""
-    return session.exec(select(ApplyJob.id).where(ApplyJob.key == key)).first() is not None
+def already_run(session: Session, key: str) -> Optional[ApplyJob]:
+    """同じ確認画面からの2回目の送信（ボタンの連打や再読み込み）なら、1回目の適用を返す。"""
+    return session.exec(select(ApplyJob).where(ApplyJob.key == key)).first()
+
+
+def result_page(job: ApplyJob, view: View) -> RedirectResponse:
+    return RedirectResponse(f"/admin/history?done={job.id}&{view.query}", status_code=303)
 
 
 @app.get("/admin/apply", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
@@ -395,7 +430,8 @@ def admin_apply_confirm(
         unchanged=[r for r in chosen.rows if not r.diff],
         heading=f"「{plan}」を適用しますか",
         action=f"/admin/apply?{view.query}",
-        back=f"/admin/proposal?{view.query}",
+        back=f"/admin/proposal?{view.query}&{urlencode({'plan': plan})}",
+        submit_label="適用",
         view=view,
         plan_name=plan,
         already_applied=proposal.already_applied,
@@ -411,14 +447,21 @@ def admin_apply(
     view: View = Depends(get_view),
     session: Session = Depends(get_session),
 ):
-    if not already_run(session, key):
+    job = already_run(session, key)
+    if job is None:
         _, chosen = find_plan(session, plan, view)
-        run_job(session, get_applier(), key, operator, plan, plan_changes(chosen), confirmed)
-    return RedirectResponse("/admin/history", status_code=303)
+        job = run_job(session, get_applier(), key, operator, plan, plan_changes(chosen), confirmed)
+    return result_page(job, view)
 
 
 @app.get("/admin/history", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-def admin_history(request: Request, session: Session = Depends(get_session)):
+def admin_history(
+    request: Request,
+    done: Optional[int] = None,
+    view: View = Depends(get_view),
+    session: Session = Depends(get_session),
+):
+    """適用の履歴。done は今終わった適用の番号で、付いていれば結果を上に表示する。"""
     jobs = session.exec(select(ApplyJob).order_by(ApplyJob.id.desc())).all()
     latest = revertable_job(session)
     known = known_units(session)
@@ -440,7 +483,8 @@ def admin_history(request: Request, session: Session = Depends(get_session)):
             for j in jobs
         ]
     )
-    return templates.TemplateResponse(request, "history.html", {"page": page})
+    done_job = next((j for j in page.jobs if j.id == done), None)
+    return templates.TemplateResponse(request, "history.html", {"page": page, "done": done_job, "view": view})
 
 
 @app.get("/admin/history/{job_id}.csv", dependencies=[Depends(require_admin)])
@@ -462,15 +506,19 @@ def admin_history_csv(job_id: int, session: Session = Depends(get_session)):
 
 
 @app.get("/admin/history/{job_id}/revert", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-def admin_revert_confirm(request: Request, job_id: int, session: Session = Depends(get_session)):
+def admin_revert_confirm(
+    request: Request, job_id: int, view: View = Depends(get_view), session: Session = Depends(get_session)
+):
     job = find_job(session, job_id)
     known = known_units(session)
     return confirm_page(
         request,
         [replace(c, unit=with_name(c.unit, known)) for c in revert_changes(session, job)],
         heading=f"「{job.plan_name}」を適用する前の予算に戻しますか",
-        action=f"/admin/history/{job.id}/revert",
-        back="/admin/history",
+        action=f"/admin/history/{job.id}/revert?{view.query}",
+        back=f"/admin/history?{view.query}",
+        submit_label="元に戻す",
+        view=view,
     )
 
 
@@ -480,18 +528,21 @@ def admin_revert(
     key: str = Form(max_length=64),
     confirmed: str = Form(),
     operator: str = Form(""),
+    view: View = Depends(get_view),
     session: Session = Depends(get_session),
 ):
-    if not already_run(session, key):
-        job = find_job(session, job_id)
-        run_job(
-            session, get_applier(), key, operator, job.plan_name, revert_changes(session, job), confirmed, reverts=job
+    job = already_run(session, key)
+    if job is None:
+        target = find_job(session, job_id)
+        changes = revert_changes(session, target)
+        job = run_job(
+            session, get_applier(), key, operator, target.plan_name, changes, confirmed, reverts=target
         )
-    return RedirectResponse("/admin/history", status_code=303)
+    return result_page(job, view)
 
 
 @app.get("/admin/links", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
-def admin_links(request: Request):
+def admin_links(request: Request, view: View = Depends(get_view)):
     base = str(request.base_url).rstrip("/")
     if request.headers.get("x-forwarded-proto") == "https":
         base = base.replace("http://", "https://", 1)
@@ -506,8 +557,12 @@ def admin_links(request: Request):
     meta_template = (
         "utm_source=instagram&utm_campaign={{campaign.id}}&utm_term={{adset.id}}&utm_content={{ad.id}}"
     )
+    today = today_jst()  # 期間は、指定しないと昨日までになる。今試した分が見えるよう、今日までに延ばす
+    with_today = replace(view, period=DateRange(min(view.period.start, today), today))
     return templates.TemplateResponse(
-        request, "links.html", {"links": links, "base": base, "meta_template": meta_template}
+        request,
+        "links.html",
+        {"links": links, "base": base, "meta_template": meta_template, "view": view, "with_today": with_today},
     )
 
 
@@ -547,8 +602,8 @@ def admin_export(view: View = Depends(get_view), session: Session = Depends(get_
 
 
 @app.post("/admin/reset", dependencies=[Depends(require_admin)])
-def admin_reset(session: Session = Depends(get_session)):
+def admin_reset(view: View = Depends(get_view), session: Session = Depends(get_session)):
     for table in (Touch, Purchase, DailySpend, CurrentBudget, ApplyItem, ApplyJob):
         session.exec(delete(table))
     session.commit()
-    return RedirectResponse("/admin", status_code=303)
+    return RedirectResponse(f"/admin?{view.query}", status_code=303)

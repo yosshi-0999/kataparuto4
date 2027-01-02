@@ -1,10 +1,16 @@
-{% extends "base.html" %}
-{% block title %}{{ heading|default("適用できませんでした") }}{% endblock %}
-{% block content %}
-<article>
-  <header><h1>{{ heading|default("適用できませんでした") }}</h1></header>
-  <p>{{ message }}</p>
-  <p>予算は変わっていません。</p>
-  <p><a href="/admin">計測結果へ</a> ／ <a href="/admin/proposal">予算配分の提案へ</a> ／ <a href="/admin/history">適用の履歴へ</a></p>
-</article>
+{% extends "admin_base.html" %}
+{% set headings = {"period": "集計できませんでした", "apply": "適用できませんでした", "revert": "元に戻せませんでした"} %}
+{% set step = {"period": 1, "apply": 3}.get(kind) %}
+{% block title %}{{ headings[kind] }}{% endblock %}
+{% block page %}
+<div class="notice" role="alert"><strong>{{ message }}</strong><br>予算は変わっていません。</div>
+{% endblock %}
+{% block next %}
+{% if kind == "period" %}
+<a role="button" href="/admin?{{ query }}">計測に戻って期間を選び直す</a>
+{% elif kind == "revert" %}
+<a role="button" href="/admin/history?{{ query }}">適用の履歴に戻る</a>
+{% else %}
+<a role="button" href="/admin/proposal?{{ query }}">提案に戻って選び直す</a>
+{% endif %}
 {% endblock %}
